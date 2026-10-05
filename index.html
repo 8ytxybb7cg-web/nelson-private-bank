@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Nelson Private Bank" />
+  <title>Nelson Private Bank</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            gold: '#c5a572',
+            'gold-light': '#d4b896',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --surface: #141414;
+      --surface2: #1a1a1a;
+      --border: #2a2a2a;
+      --gold: #c5a572;
+      --text: #f8f5f0;
+      --muted: #a89f91;
+    }
+    .light {
+      --bg: #f5f0e8;
+      --surface: #ffffff;
+      --surface2: #f0ebe3;
+      --border: #e0d8cc;
+      --gold: #a88b5a;
+      --text: #1a1a1a;
+      --muted: #5a5348;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior: none;
+    }
+    .bg-app { background: var(--bg); }
+    .bg-surface { background: var(--surface); }
+    .bg-surface2 { background: var(--surface2); }
+    .border-app { border-color: var(--border); }
+    .text-app { color: var(--text); }
+    .text-muted { color: var(--muted); }
+    .text-gold { color: var(--gold); }
+    .bg-gold { background: var(--gold); }
+    .pt-safe { padding-top: max(12px, env(safe-area-inset-top)); }
+    .pb-safe { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+    .pb-nav { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+    .card-texture {
+      background-image: linear-gradient(145deg, rgba(197,165,114,0.08) 0%, transparent 50%),
+                        linear-gradient(325deg, rgba(0,0,0,0.25) 0%, transparent 40%);
+    }
+    .balance { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+    .sheet-enter { animation: slideUp 0.3s cubic-bezier(0.32,0.72,0,1); }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .fade-in { animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    ::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body class="bg-app text-app">
+  <div id="app" class="max-w-lg mx-auto min-h-dvh relative"></div>
+
+  <script>
+    // ========== DATA ==========
+    const CLIENT = {
+      name: 'Nelson',
+      clientNo: 'NEL-001',
+      relationshipManager: 'Suki',
+      bankName: 'NELSON PRIVATE BANK',
+      tagline: 'Private Banking for One.',
+      birthday: '04-03'
+    };
+
+    const INITIAL_PRIVILEGES = [
+      {
+        id: 'discretionary-spending',
+        title: { zhHK: '任性消費額', en: 'Discretionary Spending' },
+        description: { zhHK: '從專屬額度中兌換 HK$1,000 用作任性消費。', en: 'Redeem HK$1,000 from your privilege balance for discretionary spending.' },
+        category: 'special', type: 'monetary', value: 1000, remaining: 1, isActive: true
+      },
+      {
+        id: 'suki-treat',
+        title: { zhHK: 'Suki 請客權', en: 'Suki Treat' },
+        description: { zhHK: 'Suki 為你請客一次，金額上限 HK$2,000。', en: 'Suki covers an approved meal or experience up to HK$2,000.' },
+        category: 'suki', type: 'monetary', value: 2000, remaining: 1, isActive: true
+      },
+      {
+        id: 'travel-destination',
+        title: { zhHK: '旅行目的地提名權', en: 'Travel Destination Nomination' },
+        description: { zhHK: '你有權提名下一次旅行目的地。', en: 'You may nominate the next travel destination.' },
+        category: 'travel', type: 'quantity', value: 1, remaining: 1, isActive: true
+      },
+      {
+        id: 'travel-upgrade',
+        title: { zhHK: '旅行升級權', en: 'Travel Upgrade' },
+        description: { zhHK: '可要求一次旅行相關升級（需經 Suki 批准）。', en: 'Request a travel-related upgrade, subject to Suki’s approval.' },
+        category: 'travel', type: 'quantity', value: 1, remaining: 1, isActive: true
+      },
+      {
+        id: 'complete-rest-day',
+        title: { zhHK: '完全放空日', en: 'Complete Rest Day' },
+        description: { zhHK: '一整天無需處理任何義務、差事或行政事務。', en: 'A full day free from obligations, errands or administrative tasks.' },
+        category: 'special', type: 'quantity', value: 1, remaining: 1, isActive: true
+      },
+      {
+        id: 'priority-decision',
+        title: { zhHK: '一日優先決策權', en: 'One-Day Priority Decision' },
+        description: { zhHK: '你享有一整天優先決策權。', en: 'You hold priority decision-making rights for one full day.' },
+        category: 'special', type: 'quantity', value: 1, remaining: 1, isActive: true
+      },
+      {
+        id: 'date-arrangement',
+        title: { zhHK: '約會安排權', en: 'Date Arrangement Right' },
+        description: { zhHK: 'Suki 負責安排一次約會。', en: 'Suki takes full responsibility for arranging a date.' },
+        category: 'suki', type: 'quantity', value: 1, remaining: 1, isActive: true
+      }
+    ];
+
+    const INITIAL_CREDIT = {
+      id: 'credit-birthday-2026',
+      type: 'credit',
+      title: { zhHK: '生日特別額度', en: 'Birthday Privilege Credit' },
+      amount: 10000,
+      timestamp: '2026-10-05T00:00:00+08:00'
+    };
+
+    // ========== i18n ==========
+    const dict = {
+      'zh-HK': {
+        bankName: 'NELSON PRIVATE BANK', tagline: 'Private Banking for One.',
+        privateClient: '私人客戶', clientNo: '客戶編號', relationshipManager: '客戶經理',
+        availablePrivilege: '可用專屬額度', exclusivePrivileges: '專屬權益',
+        redeem: '兌換', redemptionHistory: '兌換紀錄', blackCard: '黑卡', settings: '設定',
+        home: '首頁', privileges: '權益', records: '紀錄', card: '卡片',
+        confirm: '確認', cancel: '取消', close: '關閉', all: '全部',
+        dining: '飲食', travel: '旅行', entertainment: '娛樂', suki: 'Suki Services', special: '特別權益',
+        recentActivity: '最近活動', viewAll: '查看全部', quickRedeem: '快捷兌換',
+        remaining: '剩餘', value: '價值', redeemed: '已兌換', insufficientBalance: '額度不足',
+        alreadyRedeemed: '此權益已兌換', confirmRedeem: '確認兌換？',
+        currentBalance: '目前可用額度', redemptionAmount: '兌換金額', balanceAfter: '兌換後餘額',
+        currentRemaining: '目前剩餘次數', afterRedemption: '兌換後剩餘',
+        privilegeRedeemed: '兌換成功', requestRecorded: '你的專屬權益已啟用。', fromSuki: '— Suki Private Bank',
+        activity: '活動紀錄', credit: '存入', redemption: '兌換', noTransactions: '暫無交易紀錄',
+        cardStatus: '卡片狀態', active: '生效中', physicalCard: '實體卡',
+        tapToAccess: '輕觸你的私人卡即可進入私人銀行體驗。',
+        nfcNote: '實體卡僅用作開啟本私人銀行體驗，並非支付卡。',
+        appearance: '外觀', theme: '主題', systemDefault: '跟隨系統', light: '淺色', dark: '深色',
+        language: '語言', about: '關於',
+        aboutText: '這是為 Nelson 專屬打造的虛構私人銀行體驗。',
+        fictionalNote: '本應用並非真實銀行服務。所有額度與交易均為虛構。',
+        greeting: { morning: '早安', afternoon: '午安', evening: '晚安', night: '晚安' }
+      },
+      en: {
+        bankName: 'NELSON PRIVATE BANK', tagline: 'Private Banking for One.',
+        privateClient: 'Private Client', clientNo: 'Client No.', relationshipManager: 'Relationship Manager',
+        availablePrivilege: 'Available Privilege', exclusivePrivileges: 'Exclusive Privileges',
+        redeem: 'Redeem', redemptionHistory: 'Redemption History', blackCard: 'Black Card', settings: 'Settings',
+        home: 'Home', privileges: 'Privileges', records: 'Records', card: 'Card',
+        confirm: 'Confirm', cancel: 'Cancel', close: 'Close', all: 'All',
+        dining: 'Dining', travel: 'Travel', entertainment: 'Entertainment', suki: 'Suki Services', special: 'Special',
+        recentActivity: 'Recent Activity', viewAll: 'View all', quickRedeem: 'Quick Redeem',
+        remaining: 'Remaining', value: 'Value', redeemed: 'Redeemed', insufficientBalance: 'Insufficient balance',
+        alreadyRedeemed: 'This privilege has already been redeemed', confirmRedeem: 'Confirm redemption?',
+        currentBalance: 'Current balance', redemptionAmount: 'Redemption amount', balanceAfter: 'Balance after',
+        currentRemaining: 'Current remaining', afterRedemption: 'After redemption',
+        privilegeRedeemed: 'Privilege Redeemed', requestRecorded: 'Your request has been recorded.', fromSuki: '— Suki Private Bank',
+        activity: 'Activity', credit: 'Credit', redemption: 'Redemption', noTransactions: 'No transactions yet',
+        cardStatus: 'Card Status', active: 'Active', physicalCard: 'Physical Card',
+        tapToAccess: 'Tap your private card to access your private banking experience.',
+        nfcNote: 'The physical card is used only to launch this private banking experience. It is not a payment card.',
+        appearance: 'Appearance', theme: 'Theme', systemDefault: 'System Default', light: 'Light', dark: 'Dark',
+        language: 'Language', about: 'About',
+        aboutText: 'A fictional private banking experience created exclusively for Nelson.',
+        fictionalNote: 'This is not a real banking service. All balances and transactions are fictional.',
+        greeting: { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', night: 'Good night' }
+      }
+    };
+
+    function t(key) {
+      const d = dict[state.language] || dict['zh-HK'];
+      const parts = key.split('.');
+      let v = d;
+      for (const p of parts) v = v?.[p];
+      return typeof v === 'string' ? v : key;
+    }
+
+    function loc(obj) {
+      return state.language === 'zh-HK' ? obj.zhHK : obj.en;
+    }
+
+    function formatHKD(n) {
+      return 'HK$' + n.toLocaleString('en-HK');
+    }
+
+    function formatDate(iso) {
+      const d = new Date(iso);
+      if (state.language === 'zh-HK') {
+        return d.toLocaleDateString('zh-HK', { year: 'numeric', month: 'short', day: 'numeric' });
+      }
+      return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function getGreeting() {
+      const h = new Date().getHours();
+      if (h >= 5 && h < 12) return t('greeting.morning');
+      if (h >= 12 && h < 17) return t('greeting.afternoon');
+      if (h >= 17 && h < 22) return t('greeting.evening');
+      return t('greeting.night');
+    }
+
+    // ========== STATE ==========
+    const STORAGE_KEY = 'nelson-private-bank-v1';
+
+    let state = {
+      availablePrivilege: 10000,
+      privileges: JSON.parse(JSON.stringify(INITIAL_PRIVILEGES)),
+      transactions: [INITIAL_CREDIT],
+      theme: 'system',
+      language: 'zh-HK',
+      initialized: true,
+      page: 'home',
+      filter: 'all',
+      selectedPrivilege: null,
+      sheetStep: 'detail', // detail | confirm | success
+      error: null
+    };
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          state.availablePrivilege = saved.availablePrivilege ?? 10000;
+          state.privileges = saved.privileges || JSON.parse(JSON.stringify(INITIAL_PRIVILEGES));
+          state.transactions = saved.transactions || [INITIAL_CREDIT];
+          state.theme = saved.theme || 'system';
+          state.language = saved.language || 'zh-HK';
+        }
+      } catch (e) {}
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        availablePrivilege: state.availablePrivilege,
+        privileges: state.privileges,
+        transactions: state.transactions,
+        theme: state.theme,
+        language: state.language
+      }));
+    }
+
+    function applyTheme() {
+      const root = document.documentElement;
+      const isDark = state.theme === 'dark' || (state.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      root.classList.toggle('dark', isDark);
+      root.classList.toggle('light', !isDark);
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#0a0a0a' : '#f5f0e8');
+    }
+
+    // ========== ACTIONS ==========
+    function redeem(id) {
+      const p = state.privileges.find(x => x.id === id);
+      if (!p || !p.isActive || p.remaining <= 0) {
+        state.error = t('alreadyRedeemed');
+        render();
+        return;
+      }
+      if (p.type === 'monetary' && state.availablePrivilege < p.value) {
+        state.error = t('insufficientBalance');
+        render();
+        return;
+      }
+
+      if (p.type === 'monetary') {
+        state.availablePrivilege -= p.value;
+        p.remaining = 0;
+        p.isActive = false;
+      } else {
+        p.remaining -= 1;
+        p.isActive = p.remaining > 0;
+      }
+
+      state.transactions.unshift({
+        id: 'tx-' + Date.now(),
+        type: 'redemption',
+        privilegeId: p.id,
+        title: p.title,
+        amount: p.type === 'monetary' ? p.value : 1,
+        timestamp: new Date().toISOString()
+      });
+
+      state.sheetStep = 'success';
+      state.error = null;
+      save();
+      render();
+    }
+
+    function resetDemo() {
+      if (!confirm('Reset all demo data?')) return;
+      state.availablePrivilege = 10000;
+      state.privileges = JSON.parse(JSON.stringify(INITIAL_PRIVILEGES));
+      state.transactions = [INITIAL_CREDIT];
+      state.theme = 'system';
+      state.language = 'zh-HK';
+      save();
+      applyTheme();
+      render();
+    }
+
+    // ========== RENDER ==========
+    function DigitalCard() {
+      return `
+        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1a1a1a] via-[#0f0f0f] to-[#0a0a0a] border border-[#c5a572]/30 shadow-lg card-texture p-5">
+          <div class="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#c5a572]/40 to-transparent"></div>
+          <div class="flex justify-between items-start mb-6">
+            <div>
+              <p class="text-[10px] tracking-[0.2em] text-[#c5a572]/80 uppercase mb-0.5">Nelson Private Bank</p>
+              <p class="text-xs text-[#a89f91]">Private Banking</p>
+            </div>
+            <div class="w-7 h-7 rounded-full border border-[#c5a572]/40 flex items-center justify-center">
+              <div class="w-2.5 h-2.5 rounded-full bg-[#c5a572]/60"></div>
+            </div>
+          </div>
+          <div class="mb-5">
+            <p class="text-xl font-medium tracking-wide text-[#f8f5f0] mb-0.5">${CLIENT.name.toUpperCase()}</p>
+            <p class="text-xs tracking-widest text-[#c5a572]/90">${CLIENT.clientNo}</p>
+          </div>
+          <div class="flex justify-between items-end">
+            <div>
+              <p class="text-[10px] text-[#a89f91] mb-0.5">Exclusively issued to</p>
+              <p class="text-sm text-[#f8f5f0]">${CLIENT.name}</p>
+            </div>
+            <div class="text-right">
+              <p class="text-[10px] text-[#a89f91] mb-0.5">Relationship Manager</p>
+              <p class="text-sm text-[#c5a572]">${CLIENT.relationshipManager}</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function BottomNav() {
+      const tabs = [
+        { id: 'home', label: t('home'), icon: 'M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z M9 21V12h6v9' },
+        { id: 'privileges', label: t('privileges'), icon: 'M3 8h18v12a2 2 0 01-2 2H5a2 2 0 01-2-2V8z M7 8V6a2 2 0 012-2h6a2 2 0 012 2v2' },
+        { id: 'records', label: t('records'), icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2 M9 3h6v4H9z M9 12h6 M9 16h4' },
+        { id: 'card', label: t('card'), icon: 'M2 5h20v14a2 2 0 01-2 2H4a2 2 0 01-2-2V5z M2 10h20' }
+      ];
+      return `
+        <nav class="fixed bottom-0 left-0 right-0 z-40 border-t border-app bg-app/95 backdrop-blur-md pb-safe">
+          <div class="max-w-lg mx-auto flex justify-around items-center h-14">
+            ${tabs.map(tab => `
+              <button onclick="nav('${tab.id}')" class="flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] tracking-wide ${state.page === tab.id ? 'text-gold' : 'text-muted'}">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="${tab.icon}"/></svg>
+                <span>${tab.label}</span>
+              </button>
+            `).join('')}
+          </div>
+        </nav>
+      `;
+    }
+
+    function Header(title, showSettings = true) {
+      return `
+        <header class="flex items-center justify-between px-5 pt-safe pb-3">
+          <div class="min-w-[40px]">
+            ${title ? `<h1 class="text-lg font-medium tracking-wide text-app">${title}</h1>` : ''}
+          </div>
+          ${showSettings ? `
+            <button onclick="nav('settings')" class="w-9 h-9 rounded-full flex items-center justify-center text-muted" aria-label="Settings">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+              </svg>
+            </button>
+          ` : ''}
+        </header>
+      `;
+    }
+
+    function renderHome() {
+      const active = state.privileges.filter(p => p.isActive && p.remaining > 0).slice(0, 4);
+      const recent = state.transactions.slice(0, 3);
+      return `
+        <div class="pb-nav">
+          ${Header()}
+          <div class="px-5 space-y-5">
+            <div>
+              <p class="text-sm text-muted tracking-wide mb-1">${getGreeting()}, ${CLIENT.name}</p>
+              <p class="text-xs text-gold tracking-widest uppercase">${t('privateClient')} · ${CLIENT.clientNo}</p>
+            </div>
+            <div class="bg-surface rounded-2xl border border-app p-5">
+              <p class="text-xs text-muted tracking-wide mb-2">${t('availablePrivilege')}</p>
+              <p class="text-3xl font-medium balance text-app">${formatHKD(state.availablePrivilege)}</p>
+              <p class="text-xs text-muted mt-2">${t('relationshipManager')} · ${CLIENT.relationshipManager}</p>
+            </div>
+            ${DigitalCard()}
+            ${active.length ? `
+              <div>
+                <div class="flex justify-between items-center mb-3">
+                  <h2 class="text-sm font-medium text-app">${t('quickRedeem')}</h2>
+                  <button onclick="nav('privileges')" class="text-xs text-gold">${t('viewAll')}</button>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  ${active.map(p => `
+                    <button onclick="openPrivilege('${p.id}')" class="bg-surface border border-app rounded-xl p-4 text-left">
+                      <p class="text-sm font-medium text-app mb-1 line-clamp-1">${loc(p.title)}</p>
+                      <p class="text-xs text-gold">${p.type === 'monetary' ? formatHKD(p.value) : t('remaining') + ' ' + p.remaining}</p>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+            <div>
+              <div class="flex justify-between items-center mb-3">
+                <h2 class="text-sm font-medium text-app">${t('recentActivity')}</h2>
+                <button onclick="nav('records')" class="text-xs text-gold">${t('viewAll')}</button>
+              </div>
+              <div class="bg-surface rounded-2xl border border-app divide-y divide-[var(--border)]">
+                ${recent.length === 0 ? `<p class="p-5 text-sm text-muted text-center">${t('noTransactions')}</p>` :
+                  recent.map(tx => `
+                    <div class="flex justify-between items-center p-4">
+                      <div>
+                        <p class="text-sm text-app">${loc(tx.title)}</p>
+                        <p class="text-xs text-muted mt-0.5">${formatDate(tx.timestamp)}</p>
+                      </div>
+                      <p class="text-sm font-medium balance ${tx.type === 'credit' ? 'text-gold' : 'text-app'}">
+                        ${tx.type === 'credit' ? '+' : '−'}${tx.type === 'credit' || tx.amount >= 100 ? formatHKD(tx.amount) : tx.amount}
+                      </p>
+                    </div>
+                  `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPrivileges() {
+      const cats = [
+        { key: 'all', label: t('all') },
+        { key: 'travel', label: t('travel') },
+        { key: 'suki', label: t('suki') },
+        { key: 'special', label: t('special') }
+      ];
+      const list = state.filter === 'all' ? state.privileges : state.privileges.filter(p => p.category === state.filter);
+      return `
+        <div class="pb-nav">
+          ${Header(t('exclusivePrivileges'))}
+          <div class="px-5">
+            <div class="flex gap-2 overflow-x-auto pb-4">
+              ${cats.map(c => `
+                <button onclick="setFilter('${c.key}')" class="shrink-0 px-4 py-1.5 rounded-full text-xs tracking-wide border ${state.filter === c.key ? 'bg-gold text-[#0a0a0a] border-gold' : 'border-app text-muted'}">${c.label}</button>
+              `).join('')}
+            </div>
+            <div class="space-y-3">
+              ${list.map(p => {
+                const redeemed = !p.isActive || p.remaining <= 0;
+                return `
+                  <button onclick="${redeemed ? '' : `openPrivilege('${p.id}')`}" class="w-full text-left bg-surface border border-app rounded-2xl p-4 ${redeemed ? 'opacity-50' : ''}" ${redeemed ? 'disabled' : ''}>
+                    <div class="flex justify-between items-start">
+                      <div class="flex-1 pr-3">
+                        <p class="text-sm font-medium text-app mb-1">${loc(p.title)}</p>
+                        <p class="text-xs text-muted line-clamp-2">${loc(p.description)}</p>
+                      </div>
+                      <div class="text-right shrink-0">
+                        ${redeemed ? `<span class="text-xs text-muted">${t('redeemed')}</span>` :
+                          p.type === 'monetary' ? `<span class="text-sm font-medium text-gold">${formatHKD(p.value)}</span>` :
+                          `<span class="text-sm font-medium text-gold">${t('remaining')} ${p.remaining}</span>`}
+                      </div>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRecords() {
+      return `
+        <div class="pb-nav">
+          ${Header(t('activity'))}
+          <div class="px-5">
+            ${state.transactions.length === 0 ? `<p class="text-center text-sm text-muted py-16">${t('noTransactions')}</p>` : `
+              <div class="bg-surface rounded-2xl border border-app divide-y divide-[var(--border)]">
+                ${state.transactions.map(tx => `
+                  <div class="flex justify-between items-center p-4">
+                    <div>
+                      <p class="text-sm text-app">${loc(tx.title)}</p>
+                      <p class="text-xs text-muted mt-0.5">${formatDate(tx.timestamp)} · ${tx.type === 'credit' ? t('credit') : t('redemption')}</p>
+                    </div>
+                    <p class="text-sm font-medium balance ${tx.type === 'credit' ? 'text-gold' : 'text-app'}">
+                      ${tx.type === 'credit' ? '+' : '−'}${tx.type === 'credit' || tx.amount >= 100 ? formatHKD(tx.amount) : tx.amount}
+                    </p>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCard() {
+      return `
+        <div class="pb-nav">
+          ${Header(t('blackCard'))}
+          <div class="px-5 space-y-5">
+            ${DigitalCard()}
+            <div class="bg-surface rounded-2xl border border-app p-5 space-y-4">
+              <div class="flex justify-between">
+                <span class="text-sm text-muted">${t('cardStatus')}</span>
+                <span class="text-sm text-emerald-500 flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${t('active')}
+                </span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-sm text-muted">${t('clientNo')}</span>
+                <span class="text-sm text-app">${CLIENT.clientNo}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-sm text-muted">${t('relationshipManager')}</span>
+                <span class="text-sm text-gold">${CLIENT.relationshipManager}</span>
+              </div>
+            </div>
+            <div class="bg-surface rounded-2xl border border-app p-5">
+              <h3 class="text-sm font-medium text-app mb-2">${t('physicalCard')}</h3>
+              <p class="text-sm text-muted leading-relaxed mb-2">${t('tapToAccess')}</p>
+              <p class="text-xs text-muted opacity-70">${t('nfcNote')}</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSettings() {
+      return `
+        <div class="pb-nav">
+          <header class="flex items-center px-5 pt-safe pb-3">
+            <button onclick="nav('home')" class="text-muted mr-3">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <h1 class="text-lg font-medium text-app">${t('settings')}</h1>
+          </header>
+          <div class="px-5 space-y-7">
+            <section>
+              <h2 class="text-xs tracking-widest text-muted uppercase mb-3">${t('appearance')}</h2>
+              <div class="bg-surface rounded-2xl border border-app overflow-hidden">
+                ${[['system', t('systemDefault')], ['light', t('light')], ['dark', t('dark')]].map(([v, label]) => `
+                  <button onclick="setTheme('${v}')" class="w-full flex justify-between items-center px-4 py-3.5 border-b border-app last:border-0 text-left">
+                    <span class="text-sm text-app">${label}</span>
+                    ${state.theme === v ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c5a572" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg>' : ''}
+                  </button>
+                `).join('')}
+              </div>
+            </section>
+            <section>
+              <h2 class="text-xs tracking-widest text-muted uppercase mb-3">${t('language')}</h2>
+              <div class="bg-surface rounded-2xl border border-app overflow-hidden">
+                ${[['zh-HK', '繁體中文（香港）'], ['en', 'English']].map(([v, label]) => `
+                  <button onclick="setLang('${v}')" class="w-full flex justify-between items-center px-4 py-3.5 border-b border-app last:border-0 text-left">
+                    <span class="text-sm text-app">${label}</span>
+                    ${state.language === v ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c5a572" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg>' : ''}
+                  </button>
+                `).join('')}
+              </div>
+            </section>
+            <section>
+              <h2 class="text-xs tracking-widest text-muted uppercase mb-3">${t('about')}</h2>
+              <div class="bg-surface rounded-2xl border border-app p-5 space-y-3">
+                <p class="text-sm font-medium tracking-wide text-gold">${CLIENT.bankName}</p>
+                <p class="text-xs text-muted">${CLIENT.tagline}</p>
+                <div class="pt-1 space-y-1.5 text-sm">
+                  <p class="text-muted">${t('privateClient')}: <span class="text-app">${CLIENT.name}</span></p>
+                  <p class="text-muted">${t('clientNo')}: <span class="text-app">${CLIENT.clientNo}</span></p>
+                  <p class="text-muted">${t('relationshipManager')}: <span class="text-gold">${CLIENT.relationshipManager}</span></p>
+                </div>
+                <p class="text-xs text-muted pt-2 leading-relaxed opacity-80">${t('aboutText')}</p>
+                <p class="text-xs text-muted opacity-60">${t('fictionalNote')}</p>
+              </div>
+            </section>
+            <button onclick="resetDemo()" class="w-full text-center text-xs text-muted opacity-40 py-4">Reset Demo Data</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSheet() {
+      if (!state.selectedPrivilege) return '';
+      const p = state.selectedPrivilege;
+      const after = p.type === 'monetary' ? state.availablePrivilege - p.value : state.availablePrivilege;
+
+      if (state.sheetStep === 'success') {
+        return `
+          <div class="fixed inset-0 z-50 flex items-end justify-center fade-in">
+            <div class="absolute inset-0 bg-black/60" onclick="closeSheet()"></div>
+            <div class="relative w-full max-w-lg bg-surface rounded-t-3xl border-t border-app p-6 pb-safe sheet-enter text-center">
+              <div class="w-16 h-16 rounded-full border border-gold/40 flex items-center justify-center mx-auto mb-6">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#c5a572" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg>
+              </div>
+              <h2 class="text-xl font-medium text-app mb-2">${t('privilegeRedeemed')}</h2>
+              <p class="text-sm text-muted mb-1">${t('requestRecorded')}</p>
+              <p class="text-xs text-gold mb-8">${t('fromSuki')}</p>
+              <button onclick="closeSheet()" class="w-full py-3.5 rounded-xl bg-gold text-[#0a0a0a] font-medium">${t('close')}</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.sheetStep === 'confirm') {
+        return `
+          <div class="fixed inset-0 z-50 flex items-end justify-center fade-in">
+            <div class="absolute inset-0 bg-black/60" onclick="closeSheet()"></div>
+            <div class="relative w-full max-w-lg bg-surface rounded-t-3xl border-t border-app p-6 pb-safe sheet-enter">
+              <div class="w-10 h-1 bg-[var(--border)] rounded-full mx-auto mb-6"></div>
+              <h2 class="text-xl font-medium text-app mb-6 text-center">${t('confirmRedeem')}</h2>
+              <div class="bg-surface2 rounded-2xl p-5 mb-6 space-y-3">
+                <p class="text-center text-app font-medium mb-3">${loc(p.title)}</p>
+                ${p.type === 'monetary' ? `
+                  <div class="flex justify-between text-sm"><span class="text-muted">${t('currentBalance')}</span><span>${formatHKD(state.availablePrivilege)}</span></div>
+                  <div class="flex justify-between text-sm"><span class="text-muted">${t('redemptionAmount')}</span><span class="text-red-400">−${formatHKD(p.value)}</span></div>
+                  <div class="border-t border-app pt-3 flex justify-between text-sm font-medium"><span class="text-muted">${t('balanceAfter')}</span><span class="text-gold">${formatHKD(after)}</span></div>
+                ` : `
+                  <div class="flex justify-between text-sm"><span class="text-muted">${t('currentRemaining')}</span><span>${p.remaining}</span></div>
+                  <div class="flex justify-between text-sm font-medium"><span class="text-muted">${t('afterRedemption')}</span><span class="text-gold">${p.remaining - 1}</span></div>
+                `}
+              </div>
+              ${state.error ? `<p class="text-center text-sm text-red-400 mb-4">${state.error}</p>` : ''}
+              <button onclick="doRedeem()" class="w-full py-3.5 rounded-xl bg-gold text-[#0a0a0a] font-medium">${t('confirm')}</button>
+              <button onclick="state.sheetStep='detail';render()" class="w-full py-3 mt-2 text-sm text-muted">${t('cancel')}</button>
+            </div>
+          </div>
+        `;
+      }
+
+      // detail
+      return `
+        <div class="fixed inset-0 z-50 flex items-end justify-center fade-in">
+          <div class="absolute inset-0 bg-black/60" onclick="closeSheet()"></div>
+          <div class="relative w-full max-w-lg bg-surface rounded-t-3xl border-t border-app p-6 pb-safe sheet-enter">
+            <div class="w-10 h-1 bg-[var(--border)] rounded-full mx-auto mb-6"></div>
+            <h2 class="text-xl font-medium text-app mb-2">${loc(p.title)}</h2>
+            <p class="text-sm text-muted mb-6 leading-relaxed">${loc(p.description)}</p>
+            <div class="bg-surface2 rounded-2xl p-4 mb-6 space-y-3">
+              ${p.type === 'monetary' ? `
+                <div class="flex justify-between text-sm"><span class="text-muted">${t('value')}</span><span class="text-gold font-medium">${formatHKD(p.value)}</span></div>
+                <div class="flex justify-between text-sm"><span class="text-muted">${t('currentBalance')}</span><span>${formatHKD(state.availablePrivilege)}</span></div>
+              ` : `
+                <div class="flex justify-between text-sm"><span class="text-muted">${t('remaining')}</span><span class="text-gold font-medium">${p.remaining}</span></div>
+              `}
+            </div>
+            <button onclick="state.sheetStep='confirm';state.error=null;render()" class="w-full py-3.5 rounded-xl bg-gold text-[#0a0a0a] font-medium" ${(!p.isActive || p.remaining <= 0) ? 'disabled style="opacity:0.4"' : ''}>${t('redeem')}</button>
+            <button onclick="closeSheet()" class="w-full py-3 mt-2 text-sm text-muted">${t('cancel')}</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      applyTheme();
+      const root = document.getElementById('app');
+      let page = '';
+      if (state.page === 'home') page = renderHome();
+      else if (state.page === 'privileges') page = renderPrivileges();
+      else if (state.page === 'records') page = renderRecords();
+      else if (state.page === 'card') page = renderCard();
+      else if (state.page === 'settings') page = renderSettings();
+
+      root.innerHTML = page + (state.page !== 'settings' ? BottomNav() : '') + renderSheet();
+    }
+
+    // ========== GLOBAL HANDLERS ==========
+    window.nav = (page) => {
+      state.page = page;
+      state.selectedPrivilege = null;
+      state.sheetStep = 'detail';
+      state.error = null;
+      render();
+      window.scrollTo(0, 0);
+    };
+
+    window.setFilter = (f) => { state.filter = f; render(); };
+    window.setTheme = (v) => { state.theme = v; save(); applyTheme(); render(); };
+    window.setLang = (v) => { state.language = v; save(); render(); };
+    window.openPrivilege = (id) => {
+      state.selectedPrivilege = state.privileges.find(p => p.id === id);
+      state.sheetStep = 'detail';
+      state.error = null;
+      render();
+    };
+    window.closeSheet = () => {
+      state.selectedPrivilege = null;
+      state.sheetStep = 'detail';
+      state.error = null;
+      render();
+    };
+    window.doRedeem = () => {
+      if (state.selectedPrivilege) redeem(state.selectedPrivilege.id);
+    };
+    window.resetDemo = resetDemo;
+
+    // ========== INIT ==========
+    load();
+    applyTheme();
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (state.theme === 'system') applyTheme();
+    });
+    render();
+  </script>
+</body>
+</html>
