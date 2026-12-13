@@ -196,8 +196,9 @@
         resetConfirm: '重置全部資料？額度、權益同紀錄會還原到最初狀態。', fillName: '請填權益名稱',
         countAdded: '（加次數）', countRemoved: '（減次數）',
         tapToConfirm: '請拍卡確認', tapHint: '將實體卡輕觸手機背面，完成兌換確認。',
+        tapNotifyHint: '拍卡後請點按上方通知完成確認',
         noCardPin: '無卡在手，用 PIN 確認', srcNfc: '拍卡確認', srcDirect: '直接確認', srcPin: 'PIN 確認', srcRm: 'RM 調整',
-        authTitle: '交易授權', authVerifying: '正在驗證身份', authNotRecognized: '未能辨認，請輸入 PIN', authPinWrong: 'PIN 不正確，請再試一次',
+        authTitle: '交易授權', authVerifying: '正在驗證身份', authEnterPin: '請輸入 PIN 確認', authPinWrong: 'PIN 不正確，請再試一次', faceIdRetry: '再試 Face ID',
         faceIdLogin: '用 Face ID 登入', enableFaceId: '啟用 Face ID', enableFaceIdHint: '之後可以用 Face ID 登入，PIN 仍然可用。', later: '稍後',
         faceIdEnabled: 'Face ID 已啟用', faceIdFailed: 'Face ID 驗證失敗，請用 PIN', faceIdConfirm: '用 Face ID 確認', srcFaceId: 'Face ID 確認',
         registeredDevices: '已登記裝置', noDevices: '未有已登記裝置', deleteDevice: '刪除', roleClient: '客戶', roleRm: 'RM', registeredOn: '登記日期',
@@ -236,8 +237,9 @@
         resetConfirm: 'Reset all data? Balance, privileges and records will return to the initial state.', fillName: 'Please enter a privilege name',
         countAdded: ' (use added)', countRemoved: ' (use removed)',
         tapToConfirm: 'Tap Card to Confirm', tapHint: 'Tap your physical card on the back of your phone to confirm this redemption.',
+        tapNotifyHint: 'After tapping your card, tap the notification above to confirm',
         noCardPin: 'No card? Confirm with PIN', srcNfc: 'Card tap', srcDirect: 'Direct confirm', srcPin: 'PIN confirmation', srcRm: 'RM adjustment',
-        authTitle: 'Transaction Authorization', authVerifying: 'Verifying identity', authNotRecognized: 'Not recognized. Please enter PIN', authPinWrong: 'Incorrect PIN. Please try again',
+        authTitle: 'Transaction Authorization', authVerifying: 'Verifying identity', authEnterPin: 'Please enter PIN to confirm', authPinWrong: 'Incorrect PIN. Please try again', faceIdRetry: 'Try Face ID again',
         faceIdLogin: 'Sign in with Face ID', enableFaceId: 'Enable Face ID', enableFaceIdHint: 'Sign in with Face ID next time. Your PIN will still work.', later: 'Later',
         faceIdEnabled: 'Face ID enabled', faceIdFailed: 'Face ID failed. Please use your PIN', faceIdConfirm: 'Confirm with Face ID', srcFaceId: 'Face ID confirmation',
         registeredDevices: 'Registered devices', noDevices: 'No registered devices', deleteDevice: 'Delete', roleClient: 'Client', roleRm: 'RM', registeredOn: 'Registered',
@@ -294,6 +296,8 @@
       authPhase: 'face', // face | pin
       authEntered: '',
       authError: false,
+      authFaceFailed: false,
+      pendingRedemption: null, // {id, privilegeId, ts} 待拍卡確認兌換，雲端同步
       error: null,
       lastSource: null,
       cloudStatus: 'local', // local | synced | offline
@@ -314,6 +318,7 @@
           state.theme = saved.theme || 'system';
           state.language = saved.language || 'zh-HK';
           if (Array.isArray(saved.passkeys)) state.passkeys = saved.passkeys;
+          if (saved.pendingRedemption && saved.pendingRedemption.id) state.pendingRedemption = saved.pendingRedemption;
         }
       } catch (e) {}
     }
@@ -325,7 +330,8 @@
         transactions: state.transactions,
         theme: state.theme,
         language: state.language,
-        passkeys: state.passkeys
+        passkeys: state.passkeys,
+        pendingRedemption: state.pendingRedemption
       }));
     }
 
@@ -334,6 +340,12 @@
       saveLocal();
       clearTimeout(cloudTimer);
       cloudTimer = setTimeout(pushCloud, 400);
+    }
+    // 待兌換狀態要即刻上雲，另一分頁先偵測到完成/取消
+    function saveNow() {
+      saveLocal();
+      clearTimeout(cloudTimer);
+      return pushCloud();
     }
 
     function cloudHeaders(extra) {
@@ -355,7 +367,8 @@
               availablePrivilege: state.availablePrivilege,
               privileges: state.privileges,
               transactions: state.transactions,
-              passkeys: state.passkeys
+              passkeys: state.passkeys,
+              pendingRedemption: state.pendingRedemption
             },
             updated_at: new Date().toISOString()
           })
@@ -383,6 +396,21 @@
             const merged = d.passkeys.slice();
             state.passkeys.forEach(pk => { if (!merged.some(x => x.id === pk.id)) merged.push(pk); });
             state.passkeys = merged;
+          }
+          // 待兌換：雲端為準；但本機啱啱建立（60 秒內）而雲端未收到就保留本機嗰個
+          if ('pendingRedemption' in d) {
+            const cloudPending = validPending(d.pendingRedemption);
+            const localPending = validPending(state.pendingRedemption) || readLocalPending();
+            if (cloudPending) {
+              state.pendingRedemption = cloudPending;
+              localStorage.setItem(PENDING_KEY, JSON.stringify(cloudPending));
+            } else if (localPending && Date.now() - localPending.ts < 60000 &&
+                       !(Array.isArray(d.transactions) && d.transactions.some(tx => tx.pendingId === localPending.id))) {
+              state.pendingRedemption = localPending;
+            } else {
+              state.pendingRedemption = null;
+              localStorage.removeItem(PENDING_KEY);
+            }
           }
           saveLocal();
           state.cloudStatus = 'synced';
@@ -489,7 +517,7 @@
       if (!getPending()) return;
       try {
         const found = await verifyPasskey(['client']);
-        if (found) { const pending = getPending(); if (pending) completeRedeem(pending.privilegeId, 'faceid'); return; }
+        if (found) { const pending = getPending(); if (pending) completeRedeem(pending.privilegeId, 'faceid', pending.id); return; }
       } catch (e) {}
       state.error = t('faceIdFailed'); render();
     };
@@ -539,14 +567,79 @@
       return (neg ? '−' : '+') + (isHkd ? formatHKD(tx.amount) : tx.amount);
     }
 
-    function getPending() {
+    function validPending(p) {
+      if (!p || !p.id || !p.privilegeId || !p.ts) return null;
+      if (Date.now() - p.ts > 24 * 3600 * 1000) return null; // 24 小時過期
+      return p;
+    }
+    function readLocalPending() {
       try {
         const raw = localStorage.getItem(PENDING_KEY);
         if (!raw) return null;
         const p = JSON.parse(raw);
-        if (Date.now() - p.ts > 24 * 3600 * 1000) { localStorage.removeItem(PENDING_KEY); return null; }
-        return p;
+        if (!p.id) p.id = 'pend-legacy-' + p.ts; // 舊格式補 id
+        return validPending(p);
       } catch (e) { return null; }
+    }
+    function getPending() {
+      const p = validPending(state.pendingRedemption) || readLocalPending();
+      if (!p) {
+        if (state.pendingRedemption) { state.pendingRedemption = null; localStorage.removeItem(PENDING_KEY); }
+        return null;
+      }
+      state.pendingRedemption = p;
+      return p;
+    }
+    function setPending(p) {
+      state.pendingRedemption = p;
+      localStorage.setItem(PENDING_KEY, JSON.stringify(p));
+      saveNow();
+    }
+    function clearPending() {
+      state.pendingRedemption = null;
+      localStorage.removeItem(PENDING_KEY);
+    }
+
+    // 拍卡畫面期間 poll 雲端：另一分頁（撳通知開嗰個）完成咗兌換，
+    // 原分頁即時顯示成功，唔使 reload。iOS 網頁讀唔到 NFC，tag 只開連結，
+    // 所以靠雲端 pending + 交易 pendingId 偵測，唔會重複扣數。
+    let pendingPollTimer = null;
+    function stopPendingPoll() {
+      if (pendingPollTimer) { clearInterval(pendingPollTimer); pendingPollTimer = null; }
+    }
+    function startPendingPoll() {
+      stopPendingPoll();
+      pendingPollTimer = setInterval(async () => {
+        if (state.sheetStep !== 'tap') { stopPendingPoll(); return; }
+        const mine = getPending();
+        if (!mine) { stopPendingPoll(); return; }
+        try {
+          const res = await fetch(SUPABASE_URL + "/rest/v1/npb_state?id=eq.nelson&select=data", { headers: cloudHeaders() });
+          if (!res.ok) return;
+          const rows = await res.json();
+          const d = rows.length && rows[0].data;
+          if (!d || !Array.isArray(d.transactions)) return;
+          const tx = d.transactions.find(x => x.pendingId === mine.id);
+          if (!tx) return; // 未完成，繼續等
+          // 已被另一分頁完成：採用雲端狀態，只顯示成功，唔再扣
+          if (typeof d.availablePrivilege === 'number') state.availablePrivilege = d.availablePrivilege;
+          if (Array.isArray(d.privileges) && d.privileges.length) state.privileges = d.privileges;
+          state.transactions = d.transactions;
+          if (Array.isArray(d.passkeys)) {
+            const merged = d.passkeys.slice();
+            state.passkeys.forEach(pk => { if (!merged.some(x => x.id === pk.id)) merged.push(pk); });
+            state.passkeys = merged;
+          }
+          clearPending();
+          state.selectedPrivilege = state.privileges.find(x => x.id === tx.privilegeId) || state.selectedPrivilege;
+          state.sheetStep = 'success';
+          state.lastSource = tx.source || 'nfc';
+          state.error = null;
+          saveLocal();
+          stopPendingPoll();
+          render();
+        } catch (e) {}
+      }, 3000);
     }
 
     function privilegeUnavailable(p) {
@@ -567,18 +660,37 @@
       const p = state.privileges.find(x => x.id === id);
       const err = validateRedeem(p);
       if (err) { state.error = err; render(); return; }
-      localStorage.setItem(PENDING_KEY, JSON.stringify({ privilegeId: id, ts: Date.now() }));
+      setPending({ id: 'pend-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8), privilegeId: id, ts: Date.now() });
       state.selectedPrivilege = p;
       state.sheetStep = 'tap';
       state.error = null;
       render();
+      startPendingPoll();
     }
 
-    function completeRedeem(id, source) {
+    function completeRedeem(id, source, pendingId) {
+      const pending = getPending();
+      const pid = pendingId || (pending && pending.id);
+      // 冪等：同一 pending 已有交易紀錄即已完成，只顯示成功，唔重複扣
+      if (pid) {
+        const doneTx = state.transactions.find(tx => tx.pendingId === pid);
+        if (doneTx) {
+          clearPending();
+          state.selectedPrivilege = state.privileges.find(x => x.id === doneTx.privilegeId) || state.selectedPrivilege;
+          state.sheetStep = 'success';
+          state.lastSource = doneTx.source || source;
+          state.error = null;
+          stopPendingPoll();
+          saveNow();
+          render();
+          return true;
+        }
+      }
       const p = state.privileges.find(x => x.id === id);
       const err = validateRedeem(p);
-      localStorage.removeItem(PENDING_KEY);
-      if (err) { state.error = err; state.sheetStep = 'confirm'; render(); return false; }
+      clearPending();
+      stopPendingPoll();
+      if (err) { state.error = err; state.sheetStep = 'confirm'; saveNow(); render(); return false; }
       if (p.type === 'monetary') {
         state.availablePrivilege -= p.value;
       } else {
@@ -587,6 +699,7 @@
       }
       state.transactions.unshift({
         id: 'tx-' + Date.now(),
+        pendingId: pid || undefined,
         type: 'redemption',
         privilegeId: p.id,
         title: p.title,
@@ -599,7 +712,7 @@
       state.sheetStep = 'success';
       state.lastSource = source;
       state.error = null;
-      save();
+      saveNow(); // 即刻上雲，原分頁 poll 到就顯示成功
       render();
       return true;
     }
@@ -609,6 +722,8 @@
       state.availablePrivilege = 10000;
       state.privileges = JSON.parse(JSON.stringify(INITIAL_PRIVILEGES));
       state.transactions = [INITIAL_CREDIT];
+      clearPending();
+      stopPendingPoll();
       state.theme = 'system';
       state.language = 'zh-HK';
       save();
@@ -954,7 +1069,7 @@
                 </div>
                 <p class="text-sm text-[#a89f91] mt-7">${t('authVerifying')}</p>
               ` : `
-                <p class="text-sm ${state.authError ? 'text-red-400' : 'text-[#a89f91]'} mb-7">${state.authError ? t('authPinWrong') : t('authNotRecognized')}</p>
+                <p class="text-sm ${state.authError ? 'text-red-400' : 'text-[#a89f91]'} mb-7">${state.authError ? t('authPinWrong') : state.authFaceFailed ? t('faceIdFailed') : t('authEnterPin')}</p>
                 <div class="flex gap-4 mb-9" style="${state.authError ? 'animation:shake .35s' : ''}">
                   ${[0,1,2,3].map(i => `<span class="pinDot ${i < state.authEntered.length ? 'on' : ''}"></span>`).join('')}
                 </div>
@@ -963,6 +1078,16 @@
                     ? `<button class="pinKey" style="touch-action:manipulation" onclick="authKey('${k}')">${k}</button>`
                     : '<span style="width:72px;height:72px"></span>').join('')}
                 </div>
+                ${state.faceSupported && state.passkeys.some(pk => pk.role === 'client') ? `
+                <button onclick="authFaceRetry()" class="mt-8 flex flex-col items-center gap-1.5" style="touch-action:manipulation" aria-label="Face ID">
+                  <svg width="44" height="44" viewBox="0 0 100 100" fill="none" stroke="#c5a572" stroke-width="4" stroke-linecap="round">
+                    <path d="M14 34 V22 a8 8 0 0 1 8-8 h12"/><path d="M66 14 h12 a8 8 0 0 1 8 8 v12"/>
+                    <path d="M86 66 v12 a8 8 0 0 1-8 8 H66"/><path d="M34 86 H22 a8 8 0 0 1-8-8 V66"/>
+                    <path d="M36 40 v6"/><path d="M64 40 v6"/><path d="M50 42 v12 h-5"/>
+                    <path d="M38 68 q12 8 24 0"/>
+                  </svg>
+                  <span class="text-xs text-[#c5a572] tracking-wide">${t('faceIdRetry')}</span>
+                </button>` : ''}
               `}
               <button onclick="cancelAuth()" class="mt-10 px-10 py-3 rounded-xl border border-[#2a2a2a] text-sm text-[#a89f91]" style="touch-action:manipulation">${t('cancel')}</button>
               <p class="absolute bottom-8 text-[11px] tracking-[0.2em] text-[#5a5348]">NEL-001 · RM SUKI</p>
@@ -986,7 +1111,9 @@
               <h2 class="text-xl font-medium text-app mb-2">${t('tapToConfirm')}</h2>
               <p class="text-sm text-gold font-medium mb-1">${loc(p.title)}</p>
               <p class="text-sm text-muted mb-2">${p.type === 'monetary' ? '−' + formatHKD(p.value) + ' · ' + t('currentBalance') + ' ' + formatHKD(state.availablePrivilege) + ' → ' + formatHKD(after) : t('remaining') + ' ' + p.remaining + ' → ' + (p.remaining - 1)}</p>
-              <p class="text-xs text-muted mb-8">${t('tapHint')}</p>
+              <p class="text-xs text-muted mb-2">${t('tapHint')}</p>
+              <p class="text-xs text-gold mb-8">${t('tapNotifyHint')}</p>
+              ${state.error ? `<p class="text-sm text-red-400 mb-4">${state.error}</p>` : ''}
               ${state.faceSupported && state.passkeys.some(pk => pk.role === 'client') ? `
               <button onclick="faceIdRedeem()" class="mx-auto mb-4 flex flex-col items-center gap-1.5" style="touch-action:manipulation" aria-label="Face ID">
                 <svg width="52" height="52" viewBox="0 0 100 100" fill="none" stroke="#c5a572" stroke-width="4" stroke-linecap="round">
@@ -1194,6 +1321,7 @@
       render();
     };
     window.closeSheet = () => {
+      stopPendingPoll();
       state.selectedPrivilege = null;
       state.sheetStep = 'detail';
       state.error = null;
@@ -1203,33 +1331,53 @@
       if (state.selectedPrivilege) startTapConfirm(state.selectedPrivilege.id);
     };
     window.cancelTap = () => {
-      localStorage.removeItem(PENDING_KEY);
+      clearPending();
+      stopPendingPoll();
+      saveNow(); // 清雲端 pending
       state.sheetStep = 'detail';
       render();
     };
-    // 無卡在手：先 Face ID 動畫，再入客戶 PIN 授權先扣數
-    let authTimer = null;
+    // 無卡在手：有 client passkey 就真 Face ID 優先，失敗/取消先入 PIN；冇 passkey 直接 PIN
+    function hasClientPasskey() {
+      return state.faceSupported && state.passkeys.some(pk => pk.role === 'client');
+    }
+    async function tryAuthFace() {
+      state.authPhase = 'face';
+      state.authFaceFailed = false;
+      render();
+      let found = null;
+      try { found = await verifyPasskey(['client']); } catch (e) {}
+      if (state.sheetStep !== 'auth') return; // 用戶已取消
+      if (found) {
+        const pending = getPending();
+        if (pending) { completeRedeem(pending.privilegeId, 'faceid', pending.id); return; }
+      }
+      state.authPhase = 'pin';
+      state.authFaceFailed = true;
+      render();
+    }
+    window.authFaceRetry = () => {
+      if (state.sheetStep !== 'auth' || !hasClientPasskey()) return;
+      tryAuthFace();
+    };
     window.pinConfirm = () => {
       if (!getPending()) return;
+      stopPendingPoll();
       state.sheetStep = 'auth';
-      state.authPhase = 'face';
       state.authEntered = '';
       state.authError = false;
+      state.authFaceFailed = false;
       state.error = null;
-      render();
-      clearTimeout(authTimer);
-      authTimer = setTimeout(() => {
-        if (state.sheetStep !== 'auth') return;
-        state.authPhase = 'pin';
-        render();
-      }, 1500);
+      if (hasClientPasskey()) tryAuthFace();
+      else { state.authPhase = 'pin'; render(); }
     };
     window.cancelAuth = () => {
-      clearTimeout(authTimer);
       state.authEntered = '';
       state.authError = false;
+      state.authFaceFailed = false;
       state.sheetStep = 'tap';
       render();
+      startPendingPoll();
     };
     window.authKey = (k) => {
       if (state.sheetStep !== 'auth' || state.authPhase !== 'pin') return;
@@ -1241,7 +1389,7 @@
       if (window.__npbCheckClientPin && window.__npbCheckClientPin(state.authEntered)) {
         const pending = getPending();
         state.authEntered = '';
-        if (pending) completeRedeem(pending.privilegeId, 'pin');
+        if (pending) completeRedeem(pending.privilegeId, 'pin', pending.id);
         else { state.sheetStep = 'tap'; render(); }
       } else {
         state.authError = true;
@@ -1337,7 +1485,8 @@
       state.availablePrivilege = 10000;
       state.privileges = JSON.parse(JSON.stringify(INITIAL_PRIVILEGES));
       state.transactions = [INITIAL_CREDIT];
-      localStorage.removeItem(PENDING_KEY);
+      clearPending();
+      stopPendingPoll();
       save(); render();
     };
     window.resetDemo = resetDemo;
@@ -1357,7 +1506,7 @@
       // 拍卡開啟且有待確認兌換：自動完成（成功畫面喺登入後顯示）
       if (FROM_NFC && !RM_MODE) {
         const pending = getPending();
-        if (pending) completeRedeem(pending.privilegeId, 'nfc');
+        if (pending) completeRedeem(pending.privilegeId, 'nfc', pending.id);
       }
     });
   </script>
@@ -1418,21 +1567,71 @@
       var entered='';
       var lang='zh-HK';
       try{var saved=JSON.parse(localStorage.getItem('nelson-private-bank-v1')||'{}'); if(saved.language) lang=saved.language;}catch(e){}
-      var GT=lang==='en'?{verifying:'Verifying identity',notRecognized:'Not recognized. Please enter PIN',welcome:'Welcome back, Nelson',enterPin:'Please enter PIN',success:'Verified',wrong:'Incorrect PIN. Please try again',cardVerified:'Card Verified · NEL-001',faceFailed:'Face ID failed. Please enter PIN'}
-        :{verifying:'正在驗證身份',notRecognized:'未能辨認，請輸入 PIN',welcome:'歡迎回來，Nelson',enterPin:'請輸入 PIN',success:'驗證成功',wrong:'PIN 不正確，請再試一次',cardVerified:'卡片已認證 · NEL-001',faceFailed:'Face ID 驗證失敗，請輸入 PIN'};
+      var GT=lang==='en'?{verifying:'Verifying identity',welcome:'Welcome back, Nelson',enterPin:'Please enter PIN',success:'Verified',wrong:'Incorrect PIN. Please try again',cardVerified:'Card Verified · NEL-001',faceFailed:'Face ID failed. Please enter PIN'}
+        :{verifying:'正在驗證身份',welcome:'歡迎回來，Nelson',enterPin:'請輸入 PIN',success:'驗證成功',wrong:'PIN 不正確，請再試一次',cardVerified:'卡片已認證 · NEL-001',faceFailed:'Face ID 驗證失敗，請輸入 PIN'};
       document.getElementById('faceMsg').textContent=GT.verifying;
       var pinStageEl=document.getElementById('pinStage');
       pinStageEl.children[0].textContent=GT.welcome;
       document.getElementById('pinMsg').textContent=GT.enterPin;
-      function startFace(){
-        setTimeout(function(){
-          document.getElementById('faceMsg').textContent=GT.notRecognized;
-          document.getElementById('scanLine').style.display='none';
-          setTimeout(function(){
-            document.getElementById('faceStage').style.display='none';
-            document.getElementById('pinStage').style.display='flex';
-          },900);
-        },1900);
+      var faceBtn=document.getElementById('faceIdBtn');
+      function gateHasPasskey(){
+        if(!window.PublicKeyCredential||!navigator.credentials||!navigator.credentials.get) return false;
+        try{
+          var local=JSON.parse(localStorage.getItem('npb-passkeys-local')||'{}');
+          if(local.client||local.rm) return true;
+          var saved=JSON.parse(localStorage.getItem('nelson-private-bank-v1')||'{}');
+          return Array.isArray(saved.passkeys)&&saved.passkeys.length>0;
+        }catch(e){return false;}
+      }
+      // 自動嘗試只限本機已登記嘅 passkey，避免彈系統窗又用唔到
+      function gateHasLocalPasskey(){
+        if(!window.PublicKeyCredential||!navigator.credentials||!navigator.credentials.get) return false;
+        try{
+          var local=JSON.parse(localStorage.getItem('npb-passkeys-local')||'{}');
+          return !!(local.client||local.rm);
+        }catch(e){return false;}
+      }
+      window.__npbGateRefresh=function(){ if(faceBtn) faceBtn.style.display=gateHasPasskey()?'flex':'none'; };
+      window.__npbGateRefresh();
+      function showPin(msg){
+        document.getElementById('faceStage').style.display='none';
+        document.getElementById('pinStage').style.display='flex';
+        document.getElementById('pinMsg').textContent=msg||GT.enterPin;
+        window.__npbGateRefresh();
+      }
+      function enterRole(role){
+        document.getElementById('pinMsg').textContent=GT.success;
+        document.getElementById('faceMsg').textContent=GT.success;
+        if(role==='rm'){ if(window.__npbEnterRM) window.__npbEnterRM(); }
+        else sessionStorage.setItem('npbAuthed','1');
+        setTimeout(function(){gate.style.opacity='0';setTimeout(function(){gate.remove();},650);},450);
+      }
+      var faceBusy=false;
+      // auto=true：開場自動真 Face ID。Safari 可能因冇 user gesture 拒絕，
+      // 失敗/取消都靜靜落 PIN 畫面，保留圖示掣畀用戶手動再試，唔當錯誤。
+      function tryFaceLogin(auto){
+        if(faceBusy||!window.__npbPasskeyLogin){ if(auto) showPin(); return; }
+        faceBusy=true;
+        if(faceBtn) faceBtn.style.opacity='0.5';
+        window.__npbPasskeyLogin().then(function(role){
+          faceBusy=false;
+          if(faceBtn) faceBtn.style.opacity='';
+          if(role==='rm'||role==='client') enterRole(role);
+          else showPin(auto?GT.enterPin:GT.faceFailed);
+        }).catch(function(){
+          faceBusy=false;
+          if(faceBtn) faceBtn.style.opacity='';
+          showPin(auto?GT.enterPin:GT.faceFailed);
+        });
+      }
+      function startLogin(){
+        if(gateHasLocalPasskey()){
+          document.getElementById('faceStage').style.display='flex';
+          document.getElementById('faceMsg').textContent=GT.verifying;
+          tryFaceLogin(true);
+        }else{
+          showPin(); // 未登記 passkey：唔播假掃描，直接 PIN
+        }
       }
       if(fromNfc){
         var face=document.getElementById('faceStage');
@@ -1447,44 +1646,12 @@
         setTimeout(function(){
           auth.remove();
           if(authed){gate.style.opacity='0';setTimeout(function(){gate.remove();},650);}
-          else{face.style.display='flex';startFace();}
+          else startLogin();
         },1200);
       }else{
-        startFace();
+        startLogin();
       }
-      var faceBtn=document.getElementById('faceIdBtn');
-      function gateHasPasskey(){
-        if(!window.PublicKeyCredential||!navigator.credentials||!navigator.credentials.get) return false;
-        try{
-          var local=JSON.parse(localStorage.getItem('npb-passkeys-local')||'{}');
-          if(local.client||local.rm) return true;
-          var saved=JSON.parse(localStorage.getItem('nelson-private-bank-v1')||'{}');
-          return Array.isArray(saved.passkeys)&&saved.passkeys.length>0;
-        }catch(e){return false;}
-      }
-      window.__npbGateRefresh=function(){ if(faceBtn) faceBtn.style.display=gateHasPasskey()?'flex':'none'; };
-      window.__npbGateRefresh();
-      if(faceBtn) faceBtn.onclick=function(){
-        if(!window.__npbPasskeyLogin) return;
-        faceBtn.style.opacity='0.5';
-        window.__npbPasskeyLogin().then(function(role){
-          faceBtn.style.opacity='';
-          if(role==='rm'){
-            document.getElementById('pinMsg').textContent=GT.success;
-            if(window.__npbEnterRM) window.__npbEnterRM();
-            setTimeout(function(){gate.style.opacity='0';setTimeout(function(){gate.remove();},650);},450);
-          }else if(role==='client'){
-            document.getElementById('pinMsg').textContent=GT.success;
-            sessionStorage.setItem('npbAuthed','1');
-            setTimeout(function(){gate.style.opacity='0';setTimeout(function(){gate.remove();},650);},450);
-          }else{
-            document.getElementById('pinMsg').textContent=GT.faceFailed;
-          }
-        }).catch(function(){
-          faceBtn.style.opacity='';
-          document.getElementById('pinMsg').textContent=GT.faceFailed;
-        });
-      };
+      if(faceBtn) faceBtn.onclick=function(){ tryFaceLogin(false); };
       var pad=document.getElementById('pinPad');
       ['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(function(k){
         var b=document.createElement('button');
