@@ -191,6 +191,7 @@
         addBalance: '加額度', deductBalance: '扣額度', privilegeMgmt: '權益管理',
         monetaryType: '金錢型', quantityType: '次數型', disabled: '已停用',
         addOnce: '+1 次', minusOnce: '−1 次', reactivate: '重新啟用', addPrivilege: '新增權益',
+        adjustUsesPh: '次數', addBtn: '增加', deductBtn: '減少', invalidAmount: '請輸入大於 0 嘅數字', noChange: '冇可調整嘅數量',
         npTitleZhPh: '名稱（中文）', npTitleEnPh: '名稱（英文，可留空）', npDescZhPh: '描述（中文）', npDescEnPh: '描述（英文，可留空）',
         npValuePh: '價值 HK$', npRemainingPh: '次數', npRemainingNa: '次數不適用', allTx: '全部交易紀錄', resetAll: '重置全部資料',
         resetConfirm: '重置全部資料？額度、權益同紀錄會還原到最初狀態。', fillName: '請填權益名稱',
@@ -232,6 +233,7 @@
         addBalance: 'Add balance', deductBalance: 'Deduct balance', privilegeMgmt: 'Privilege Management',
         monetaryType: 'Monetary', quantityType: 'Quantity', disabled: 'Disabled',
         addOnce: '+1 use', minusOnce: '−1 use', reactivate: 'Reactivate', addPrivilege: 'Add Privilege',
+        adjustUsesPh: 'Uses', addBtn: 'Add', deductBtn: 'Deduct', invalidAmount: 'Please enter a number greater than 0', noChange: 'Nothing to adjust',
         npTitleZhPh: 'Name (Chinese)', npTitleEnPh: 'Name (English, optional)', npDescZhPh: 'Description (Chinese)', npDescEnPh: 'Description (English, optional)',
         npValuePh: 'Value HK$', npRemainingPh: 'Uses', npRemainingNa: 'Uses N/A', allTx: 'All Transactions', resetAll: 'Reset all data',
         resetConfirm: 'Reset all data? Balance, privileges and records will return to the initial state.', fillName: 'Please enter a privilege name',
@@ -1224,11 +1226,12 @@
             <button onclick="nav('home')" class="text-xs text-gold">${t('backToFront')}</button>
           </header>
           <div class="px-5 space-y-6">
+            ${state.error ? `<p class="text-sm text-red-400">${state.error}</p>` : ''}
             <div class="bg-surface rounded-2xl border border-app p-5">
               <p class="text-xs text-muted mb-1">${t('currentBalance')} · ${cloudText}</p>
               <p class="text-3xl font-medium balance text-app">${formatHKD(state.availablePrivilege)}</p>
               <div class="grid grid-cols-2 gap-3 mt-4">
-                <input id="rmAmt" type="number" inputmode="numeric" placeholder="${t('adjustAmountPh')}" class="rm-input" />
+                <input id="rmAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="${t('adjustAmountPh')}" class="rm-input" />
                 <input id="rmNote" type="text" placeholder="${t('adjustNotePh')}" class="rm-input" />
               </div>
               <div class="grid grid-cols-2 gap-3 mt-3">
@@ -1247,12 +1250,22 @@
                         <p class="text-xs text-muted">${p.type === 'monetary' ? t('monetaryType') + ' · ' + formatHKD(p.value) : t('quantityType') + ' · ' + t('remaining') + ' ' + p.remaining}${p.isActive ? '' : ' · ' + t('disabled')}</p>
                       </div>
                     </div>
-                    <div class="flex gap-2">
-                      ${p.type === 'monetary' ? '' : `
-                      <button onclick="rmPrivDelta('${p.id}',1)" class="flex-1 py-2 rounded-lg border border-app text-sm text-gold">${t('addOnce')}</button>
-                      <button onclick="rmPrivDelta('${p.id}',-1)" class="flex-1 py-2 rounded-lg border border-app text-sm text-app">${t('minusOnce')}</button>`}
-                      <button onclick="rmReactivate('${p.id}')" class="flex-1 py-2 rounded-lg border border-app text-sm text-app">${t('reactivate')}</button>
+                    ${p.type === 'monetary' ? `
+                    <div class="grid grid-cols-3 gap-2">
+                      <input id="rmAdj-${p.id}" type="number" inputmode="decimal" min="0" step="any" placeholder="${t('adjustAmountPh')}" class="rm-input" />
+                      <button onclick="rmPrivAdjust('${p.id}',1)" class="py-2 rounded-lg bg-gold text-[#0a0a0a] font-medium text-sm">${t('addBtn')}</button>
+                      <button onclick="rmPrivAdjust('${p.id}',-1)" class="py-2 rounded-lg border border-app text-sm text-app">${t('deductBtn')}</button>
+                    </div>` : `
+                    <div class="grid grid-cols-3 gap-2">
+                      <input id="rmAdj-${p.id}" type="number" inputmode="numeric" min="0" step="1" placeholder="${t('adjustUsesPh')}" class="rm-input" />
+                      <button onclick="rmPrivAdjust('${p.id}',1)" class="py-2 rounded-lg bg-gold text-[#0a0a0a] font-medium text-sm">${t('addBtn')}</button>
+                      <button onclick="rmPrivAdjust('${p.id}',-1)" class="py-2 rounded-lg border border-app text-sm text-app">${t('deductBtn')}</button>
                     </div>
+                    <div class="flex gap-2 mt-2">
+                      <button onclick="rmPrivDelta('${p.id}',1)" class="flex-1 py-2 rounded-lg border border-app text-sm text-gold">${t('addOnce')}</button>
+                      <button onclick="rmPrivDelta('${p.id}',-1)" class="flex-1 py-2 rounded-lg border border-app text-sm text-app">${t('minusOnce')}</button>
+                    </div>`}
+                    <button onclick="rmReactivate('${p.id}')" class="w-full py-2 mt-2 rounded-lg border border-app text-sm text-app">${t('reactivate')}</button>
                   </div>`).join('')}
               </div>
             </section>
@@ -1265,8 +1278,8 @@
                 <input id="npDescEn" type="text" placeholder="${t('npDescEnPh')}" class="rm-input" />
                 <div class="grid grid-cols-3 gap-3">
                   <select id="npType" onchange="npTypeChange()" class="rm-input"><option value="quantity">${t('quantityType')}</option><option value="monetary">${t('monetaryType')}</option></select>
-                  <input id="npValue" type="number" inputmode="numeric" placeholder="${t('npValuePh')}" class="rm-input" />
-                  <input id="npRemaining" type="number" inputmode="numeric" placeholder="${t('npRemainingPh')}" value="1" class="rm-input" />
+                  <input id="npValue" type="number" inputmode="decimal" min="0" step="any" placeholder="${t('npValuePh')}" class="rm-input" />
+                  <input id="npRemaining" type="number" inputmode="numeric" min="0" step="1" placeholder="${t('npRemainingPh')}" value="1" class="rm-input" />
                 </div>
                 <button onclick="rmAddPrivilege()" class="w-full py-3 rounded-xl bg-gold text-[#0a0a0a] font-medium text-sm">${t('addPrivilege')}</button>
               </div>
@@ -1476,33 +1489,95 @@
       else state.error = t('rmPinWrong');
       render();
     };
+    // RM 輸入驗證：空白、0、負數、非數字一律唔郁數據
+    function parseRmInput(id, integer) {
+      const el = document.getElementById(id);
+      const raw = el ? String(el.value).trim() : '';
+      const ok = integer ? /^\d+$/.test(raw) : /^\d+(\.\d{1,2})?$/.test(raw);
+      const n = ok ? Number(raw) : NaN;
+      return (isFinite(n) && n > 0) ? n : null;
+    }
+    function rmInvalid(msgKey) { state.error = t(msgKey || 'invalidAmount'); render(); }
     window.rmAdjust = (sign) => {
-      const amt = Math.abs(parseInt(document.getElementById('rmAmt').value, 10) || 0);
-      if (!amt) return;
+      const amt = parseRmInput('rmAmt', false);
+      if (amt === null) { rmInvalid(); return; }
+      // 扣額度唔可以扣到負數：最多扣到 0，紀錄寫實際扣減
+      const actual = sign > 0 ? amt : Math.min(amt, Math.max(0, state.availablePrivilege));
+      if (!actual) { rmInvalid('noChange'); return; }
       const note = clean(document.getElementById('rmNote').value) || t('rmAdjustNote');
-      state.availablePrivilege += sign * amt;
+      state.availablePrivilege = Math.round((state.availablePrivilege + sign * actual) * 100) / 100;
+      state.error = null;
       state.transactions.unshift({
         id: 'tx-' + Date.now(),
         type: sign > 0 ? 'credit' : 'adjustment',
-        title: { zhHK: note, en: note },
-        amount: amt, unit: 'hkd', source: 'rm',
+        title: {
+          zhHK: note + '（' + (sign > 0 ? '加 ' : '減 ') + formatHKD(actual) + '，餘額 ' + formatHKD(state.availablePrivilege) + '）',
+          en: note + ' (' + (sign > 0 ? 'added ' : 'deducted ') + formatHKD(actual) + ', balance ' + formatHKD(state.availablePrivilege) + ')'
+        },
+        amount: actual, unit: 'hkd', source: 'rm',
         timestamp: new Date().toISOString()
       });
       save(); render();
     };
-    window.rmPrivDelta = (id, delta) => {
-      const p = state.privileges.find(x => x.id === id);
-      if (!p || p.type === 'monetary') return;
-      p.remaining = Math.max(0, p.remaining + delta);
-      p.isActive = p.remaining > 0;
+    // 次數型一次過加減：只寫一條紀錄，剩餘唔低過 0
+    function applyPrivCountDelta(p, delta) {
+      const before = Math.max(0, p.remaining || 0);
+      const after = Math.max(0, before + delta);
+      const actual = Math.abs(after - before);
+      if (!actual) return false;
+      p.remaining = after;
+      p.isActive = after > 0;
       state.transactions.unshift({
         id: 'tx-' + Date.now(),
         type: delta > 0 ? 'credit' : 'adjustment',
         privilegeId: p.id,
-        title: { zhHK: p.title.zhHK + (delta > 0 ? '（加次數）' : '（減次數）'), en: (p.title.en || p.title.zhHK) + (delta > 0 ? ' (use added)' : ' (use removed)') },
-        amount: Math.abs(delta), unit: 'count', source: 'rm',
+        title: {
+          zhHK: p.title.zhHK + (delta > 0 ? '（加 ' + actual + ' 次，剩餘 ' + after + '）' : '（減 ' + actual + ' 次，剩餘 ' + after + '）'),
+          en: (p.title.en || p.title.zhHK) + (delta > 0 ? ' (added ' + actual + ' uses, remaining ' + after + ')' : ' (deducted ' + actual + ' uses, remaining ' + after + ')')
+        },
+        amount: actual, unit: 'count', source: 'rm',
         timestamp: new Date().toISOString()
       });
+      return true;
+    }
+    window.rmPrivDelta = (id, delta) => {
+      const p = state.privileges.find(x => x.id === id);
+      if (!p || p.type === 'monetary') return;
+      if (!applyPrivCountDelta(p, delta)) { rmInvalid('noChange'); return; }
+      state.error = null;
+      save(); render();
+    };
+    // 輸入框一次過加減：次數型調次數，金錢型調每項金額
+    window.rmPrivAdjust = (id, sign) => {
+      const p = state.privileges.find(x => x.id === id);
+      if (!p) return;
+      if (p.type === 'monetary') {
+        const amt = parseRmInput('rmAdj-' + id, false);
+        if (amt === null) { rmInvalid(); return; }
+        const before = Math.max(0, p.value || 0);
+        const actual = sign > 0 ? amt : Math.min(amt, before);
+        if (!actual) { rmInvalid('noChange'); return; }
+        p.value = Math.round((before + sign * actual) * 100) / 100;
+        p.isActive = p.value > 0;
+        state.error = null;
+        state.transactions.unshift({
+          id: 'tx-' + Date.now(),
+          type: sign > 0 ? 'credit' : 'adjustment',
+          privilegeId: p.id,
+          title: {
+            zhHK: p.title.zhHK + (sign > 0 ? '（金額加 ' + formatHKD(actual) + '，現為 ' + formatHKD(p.value) + '）' : '（金額減 ' + formatHKD(actual) + '，現為 ' + formatHKD(p.value) + '）'),
+            en: (p.title.en || p.title.zhHK) + (sign > 0 ? ' (value added ' + formatHKD(actual) + ', now ' + formatHKD(p.value) + ')' : ' (value deducted ' + formatHKD(actual) + ', now ' + formatHKD(p.value) + ')')
+          },
+          amount: actual, unit: 'hkd', source: 'rm',
+          timestamp: new Date().toISOString()
+        });
+        save(); render();
+        return;
+      }
+      const uses = parseRmInput('rmAdj-' + id, true);
+      if (uses === null) { rmInvalid(); return; }
+      if (!applyPrivCountDelta(p, sign * uses)) { rmInvalid('noChange'); return; }
+      state.error = null;
       save(); render();
     };
     window.rmReactivate = (id) => {
@@ -1510,6 +1585,7 @@
       if (!p) return;
       if (p.type !== 'monetary' && p.remaining <= 0) p.remaining = 1;
       p.isActive = true;
+      state.error = null;
       save(); render();
     };
     window.npTypeChange = () => {
