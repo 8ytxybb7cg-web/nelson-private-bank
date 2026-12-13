@@ -198,6 +198,9 @@
         tapToConfirm: '請拍卡確認', tapHint: '將實體卡輕觸手機背面，完成兌換確認。',
         noCardPin: '無卡在手，用 PIN 確認', srcNfc: '拍卡確認', srcDirect: '直接確認', srcPin: 'PIN 確認', srcRm: 'RM 調整',
         authTitle: '交易授權', authVerifying: '正在驗證身份', authNotRecognized: '未能辨認，請輸入 PIN', authPinWrong: 'PIN 不正確，請再試一次',
+        faceIdLogin: '用 Face ID 登入', enableFaceId: '啟用 Face ID', enableFaceIdHint: '之後可以用 Face ID 登入，PIN 仍然可用。', later: '稍後',
+        faceIdEnabled: 'Face ID 已啟用', faceIdFailed: 'Face ID 驗證失敗，請用 PIN', faceIdConfirm: '用 Face ID 確認', srcFaceId: 'Face ID 確認',
+        registeredDevices: '已登記裝置', noDevices: '未有已登記裝置', deleteDevice: '刪除', roleClient: '客戶', roleRm: 'RM', registeredOn: '登記日期',
         greeting: { morning: '早安', afternoon: '午安', evening: '晚安', night: '晚安' }
       },
       en: {
@@ -235,6 +238,9 @@
         tapToConfirm: 'Tap Card to Confirm', tapHint: 'Tap your physical card on the back of your phone to confirm this redemption.',
         noCardPin: 'No card? Confirm with PIN', srcNfc: 'Card tap', srcDirect: 'Direct confirm', srcPin: 'PIN confirmation', srcRm: 'RM adjustment',
         authTitle: 'Transaction Authorization', authVerifying: 'Verifying identity', authNotRecognized: 'Not recognized. Please enter PIN', authPinWrong: 'Incorrect PIN. Please try again',
+        faceIdLogin: 'Sign in with Face ID', enableFaceId: 'Enable Face ID', enableFaceIdHint: 'Sign in with Face ID next time. Your PIN will still work.', later: 'Later',
+        faceIdEnabled: 'Face ID enabled', faceIdFailed: 'Face ID failed. Please use your PIN', faceIdConfirm: 'Confirm with Face ID', srcFaceId: 'Face ID confirmation',
+        registeredDevices: 'Registered devices', noDevices: 'No registered devices', deleteDevice: 'Delete', roleClient: 'Client', roleRm: 'RM', registeredOn: 'Registered',
         greeting: { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', night: 'Good night' }
       }
     };
@@ -290,7 +296,11 @@
       authError: false,
       error: null,
       lastSource: null,
-      cloudStatus: 'local' // local | synced | offline
+      cloudStatus: 'local', // local | synced | offline
+      passkeys: [], // [{id, role:'client'|'rm', label, createdAt}] 雲端同步
+      faceInvite: null, // 'client' | 'rm' | null
+      faceError: null,
+      faceSupported: !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && navigator.credentials.get)
     };
 
     function load() {
@@ -303,6 +313,7 @@
           state.transactions = saved.transactions || [INITIAL_CREDIT];
           state.theme = saved.theme || 'system';
           state.language = saved.language || 'zh-HK';
+          if (Array.isArray(saved.passkeys)) state.passkeys = saved.passkeys;
         }
       } catch (e) {}
     }
@@ -313,7 +324,8 @@
         privileges: state.privileges,
         transactions: state.transactions,
         theme: state.theme,
-        language: state.language
+        language: state.language,
+        passkeys: state.passkeys
       }));
     }
 
@@ -342,7 +354,8 @@
             data: {
               availablePrivilege: state.availablePrivilege,
               privileges: state.privileges,
-              transactions: state.transactions
+              transactions: state.transactions,
+              passkeys: state.passkeys
             },
             updated_at: new Date().toISOString()
           })
@@ -366,6 +379,11 @@
           if (typeof d.availablePrivilege === 'number') state.availablePrivilege = d.availablePrivilege;
           if (Array.isArray(d.privileges) && d.privileges.length) state.privileges = d.privileges;
           if (Array.isArray(d.transactions)) state.transactions = d.transactions;
+          if (Array.isArray(d.passkeys)) {
+            const merged = d.passkeys.slice();
+            state.passkeys.forEach(pk => { if (!merged.some(x => x.id === pk.id)) merged.push(pk); });
+            state.passkeys = merged;
+          }
           saveLocal();
           state.cloudStatus = 'synced';
         } else {
@@ -382,11 +400,135 @@
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#0a0a0a' : '#f5f0e8');
     }
 
+
+    // ========== FACE ID (WebAuthn passkey) ==========
+    // 私人玩意：唔做 server 驗簽，系統 Face ID 驗證成功 + credential id 在已登記清單內即通過。
+    // client 同 rm 各自一條 passkey（唔同 user handle），同一部機可兩邊都登記，互不覆蓋；PIN 永遠保留做後備。
+    const LOCAL_PK_KEY = 'npb-passkeys-local'; // {client: credId, rm: credId} 本機登記記錄
+    function localPkMap() { try { return JSON.parse(localStorage.getItem(LOCAL_PK_KEY) || '{}'); } catch (e) { return {}; } }
+    function setLocalPk(role, id) { const m = localPkMap(); m[role] = id; localStorage.setItem(LOCAL_PK_KEY, JSON.stringify(m)); }
+    function b64u(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+    function unb64u(str) { const b = atob(str.replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); }
+    function deviceLabel() {
+      const ua = navigator.userAgent;
+      if (/iPhone/.test(ua)) return 'iPhone';
+      if (/iPad/.test(ua)) return 'iPad';
+      if (/Macintosh/.test(ua)) return 'Mac';
+      if (/Android/.test(ua)) return 'Android';
+      if (/Windows/.test(ua)) return 'Windows';
+      return 'Device';
+    }
+    if (state.faceSupported && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
+      PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(ok => {
+        if (!ok) { state.faceSupported = false; render(); if (window.__npbGateRefresh) window.__npbGateRefresh(); }
+      }).catch(() => {});
+    }
+    async function registerPasskey(role) {
+      const cred = await navigator.credentials.create({ publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rp: { name: 'Nelson Private Bank' },
+        user: {
+          id: new TextEncoder().encode('npb-' + role + '-user'),
+          name: role === 'rm' ? 'Suki (RM)' : 'Nelson (NEL-001)',
+          displayName: role === 'rm' ? 'Suki (RM)' : 'Nelson'
+        },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'preferred', userVerification: 'required' },
+        attestation: 'none',
+        excludeCredentials: state.passkeys.filter(pk => pk.role === role && localPkMap()[role] === pk.id)
+          .map(pk => ({ type: 'public-key', id: unb64u(pk.id) })),
+        timeout: 60000
+      }});
+      const id = b64u(cred.rawId);
+      state.passkeys = state.passkeys.filter(pk => pk.id !== id);
+      state.passkeys.push({ id: id, role: role, label: deviceLabel(), createdAt: new Date().toISOString() });
+      setLocalPk(role, id);
+      save();
+      return id;
+    }
+    // 回傳通過驗證嘅 passkey 記錄；roles 限定可接受角色（null = 全部）
+    async function verifyPasskey(roles) {
+      const candidates = state.passkeys.filter(pk => !roles || roles.includes(pk.role));
+      if (!candidates.length) return null;
+      const cred = await navigator.credentials.get({ publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        allowCredentials: candidates.map(pk => ({ type: 'public-key', id: unb64u(pk.id) })),
+        userVerification: 'required',
+        timeout: 60000
+      }});
+      const id = b64u(cred.rawId);
+      const found = candidates.find(pk => pk.id === id) || null;
+      if (found) setLocalPk(found.role, id);
+      return found;
+    }
+    window.enableFaceId = async (role) => {
+      try {
+        await registerPasskey(role);
+        state.faceInvite = null; state.faceError = null;
+      } catch (e) { state.faceError = t('faceIdFailed'); }
+      render();
+    };
+    window.dismissFaceInvite = () => {
+      if (state.faceInvite) localStorage.setItem('npb-face-invite-dismissed-' + state.faceInvite, '1');
+      state.faceInvite = null; state.faceError = null; render();
+    };
+    // PIN 登入成功後邀請登記（本機未登記該角色、未撳過稍後先彈）
+    window.__npbPinLoggedIn = (role) => {
+      if (!state.faceSupported) return;
+      if (localPkMap()[role]) return;
+      if (localStorage.getItem('npb-face-invite-dismissed-' + role) === '1') return;
+      state.faceInvite = role; state.faceError = null; render();
+    };
+    // 登入頁 Face ID 掣：等雲端載入完先驗，確保已刪除裝置入唔到
+    window.__npbPasskeyLogin = async () => {
+      try { if (window.__npbCloudPromise) await window.__npbCloudPromise; } catch (e) {}
+      const found = await verifyPasskey(null);
+      return found ? found.role : null;
+    };
+    window.faceIdRedeem = async () => {
+      if (!getPending()) return;
+      try {
+        const found = await verifyPasskey(['client']);
+        if (found) { const pending = getPending(); if (pending) completeRedeem(pending.privilegeId, 'faceid'); return; }
+      } catch (e) {}
+      state.error = t('faceIdFailed'); render();
+    };
+    window.rmDeletePasskey = (id) => {
+      state.passkeys = state.passkeys.filter(pk => pk.id !== id);
+      const m = localPkMap();
+      ['client', 'rm'].forEach(r => { if (m[r] === id) delete m[r]; });
+      localStorage.setItem(LOCAL_PK_KEY, JSON.stringify(m));
+      save(); render();
+      if (window.__npbGateRefresh) window.__npbGateRefresh();
+    };
+    function renderFaceInvite() {
+      if (!state.faceInvite || !state.faceSupported) return '';
+      const role = state.faceInvite;
+      return `
+        <div class="fixed inset-0 z-[70] flex items-end justify-center fade-in">
+          <div class="absolute inset-0 bg-black/60" onclick="dismissFaceInvite()"></div>
+          <div class="relative w-full max-w-lg bg-surface rounded-t-3xl border-t border-app p-6 pb-safe sheet-enter text-center">
+            <div class="w-10 h-1 bg-[var(--border)] rounded-full mx-auto mb-6"></div>
+            <svg width="64" height="64" viewBox="0 0 100 100" fill="none" stroke="#c5a572" stroke-width="3" stroke-linecap="round" class="mx-auto mb-4">
+              <path d="M14 34 V22 a8 8 0 0 1 8-8 h12"/><path d="M66 14 h12 a8 8 0 0 1 8 8 v12"/>
+              <path d="M86 66 v12 a8 8 0 0 1-8 8 H66"/><path d="M34 86 H22 a8 8 0 0 1-8-8 V66"/>
+              <path d="M36 40 v6"/><path d="M64 40 v6"/><path d="M50 42 v12 h-5"/><path d="M38 68 q12 8 24 0"/>
+            </svg>
+            <h2 class="text-xl font-medium text-app mb-2">${t('enableFaceId')}</h2>
+            <p class="text-sm text-muted mb-6">${t('enableFaceIdHint')}</p>
+            ${state.faceError ? `<p class="text-sm text-red-400 mb-4">${state.faceError}</p>` : ''}
+            <button onclick="enableFaceId('${role}')" class="w-full py-3.5 rounded-xl bg-gold text-[#0a0a0a] font-medium">${t('enableFaceId')}</button>
+            <button onclick="dismissFaceInvite()" class="w-full py-3 mt-2 text-sm text-muted">${t('later')}</button>
+          </div>
+        </div>`;
+    }
+
     // ========== ACTIONS ==========
     function sourceLabel(tx) {
       if (tx.source === 'nfc') return t('srcNfc');
       if (tx.source === 'direct') return t('srcDirect');
       if (tx.source === 'pin') return t('srcPin');
+      if (tx.source === 'faceid') return t('srcFaceId');
       if (tx.source === 'rm') return t('srcRm');
       return tx.type === 'credit' ? t('credit') : t('redemption');
     }
@@ -736,6 +878,16 @@
                 `).join('')}
               </div>
             </section>
+            ${state.faceSupported ? `
+            <section>
+              <h2 class="text-xs tracking-widest text-muted uppercase mb-3">Face ID</h2>
+              <div class="bg-surface rounded-2xl border border-app p-5">
+                ${localPkMap().client
+                  ? `<p class="text-sm text-app">${t('faceIdEnabled')}</p>`
+                  : `<button onclick="enableFaceId('client')" class="w-full py-3 rounded-xl bg-gold text-[#0a0a0a] font-medium text-sm">${t('enableFaceId')}</button>`}
+                ${state.faceError ? `<p class="text-sm text-red-400 mt-3">${state.faceError}</p>` : ''}
+              </div>
+            </section>` : ''}
             <section>
               <h2 class="text-xs tracking-widest text-muted uppercase mb-3">${t('about')}</h2>
               <div class="bg-surface rounded-2xl border border-app p-5 space-y-3">
@@ -771,7 +923,7 @@
               </div>
               <h2 class="text-xl font-medium text-app mb-2">${t('privilegeRedeemed')}</h2>
               <p class="text-sm text-muted mb-1">${t('requestRecorded')}</p>
-              <p class="text-xs text-muted mb-1">${state.lastSource === 'nfc' ? t('srcNfc') : state.lastSource === 'pin' ? t('srcPin') : state.lastSource === 'direct' ? t('srcDirect') : ''}</p>
+              <p class="text-xs text-muted mb-1">${state.lastSource === 'nfc' ? t('srcNfc') : state.lastSource === 'pin' ? t('srcPin') : state.lastSource === 'faceid' ? t('srcFaceId') : state.lastSource === 'direct' ? t('srcDirect') : ''}</p>
               <p class="text-xs text-gold mb-8">${t('fromSuki')}</p>
               <button onclick="closeSheet()" class="w-full py-3.5 rounded-xl bg-gold text-[#0a0a0a] font-medium">${t('close')}</button>
             </div>
@@ -835,6 +987,16 @@
               <p class="text-sm text-gold font-medium mb-1">${loc(p.title)}</p>
               <p class="text-sm text-muted mb-2">${p.type === 'monetary' ? '−' + formatHKD(p.value) + ' · ' + t('currentBalance') + ' ' + formatHKD(state.availablePrivilege) + ' → ' + formatHKD(after) : t('remaining') + ' ' + p.remaining + ' → ' + (p.remaining - 1)}</p>
               <p class="text-xs text-muted mb-8">${t('tapHint')}</p>
+              ${state.faceSupported && state.passkeys.some(pk => pk.role === 'client') ? `
+              <button onclick="faceIdRedeem()" class="mx-auto mb-4 flex flex-col items-center gap-1.5" style="touch-action:manipulation" aria-label="Face ID">
+                <svg width="52" height="52" viewBox="0 0 100 100" fill="none" stroke="#c5a572" stroke-width="4" stroke-linecap="round">
+                  <path d="M14 34 V22 a8 8 0 0 1 8-8 h12"/><path d="M66 14 h12 a8 8 0 0 1 8 8 v12"/>
+                  <path d="M86 66 v12 a8 8 0 0 1-8 8 H66"/><path d="M34 86 H22 a8 8 0 0 1-8-8 V66"/>
+                  <path d="M36 40 v6"/><path d="M64 40 v6"/><path d="M50 42 v12 h-5"/>
+                  <path d="M38 68 q12 8 24 0"/>
+                </svg>
+                <span class="text-xs text-gold tracking-wide">${t('faceIdConfirm')}</span>
+              </button>` : ''}
               <button onclick="cancelTap()" class="w-full py-3.5 rounded-xl border border-app text-sm text-app">${t('cancel')}</button>
               <button onclick="pinConfirm()" class="w-full py-3 mt-2 text-xs text-muted underline underline-offset-4">${t('noCardPin')}</button>
             </div>
@@ -964,6 +1126,22 @@
               </div>
             </section>
             <section>
+              <h2 class="text-xs tracking-widest text-muted uppercase mb-3">${t('registeredDevices')}</h2>
+              <div class="bg-surface rounded-2xl border border-app divide-y divide-[var(--border)]">
+                ${state.passkeys.length === 0 ? `<p class="p-5 text-sm text-muted text-center">${t('noDevices')}</p>` :
+                  state.passkeys.map(pk => `
+                    <div class="flex justify-between items-center p-4">
+                      <div>
+                        <p class="text-sm text-app">${pk.role === 'rm' ? t('roleRm') : t('roleClient')} · ${clean(pk.label)}</p>
+                        <p class="text-xs text-muted mt-0.5">${t('registeredOn')} ${formatDate(pk.createdAt)}</p>
+                      </div>
+                      <button onclick="rmDeletePasskey('${pk.id}')" class="text-xs text-red-400 border border-app rounded-lg px-3 py-2">${t('deleteDevice')}</button>
+                    </div>`).join('')}
+              </div>
+              ${state.faceSupported && !localPkMap().rm ? `<button onclick="enableFaceId('rm')" class="w-full py-3 mt-3 rounded-xl bg-gold text-[#0a0a0a] font-medium text-sm">${t('enableFaceId')} (RM)</button>` : ''}
+              ${state.faceError ? `<p class="text-sm text-red-400 mt-3">${state.faceError}</p>` : ''}
+            </section>
+            <section>
               <h2 class="text-xs tracking-widest text-muted uppercase mb-3">${t('allTx')}</h2>
               <div class="bg-surface rounded-2xl border border-app divide-y divide-[var(--border)]">
                 ${state.transactions.length === 0 ? `<p class="p-5 text-sm text-muted text-center">${t('noTransactions')}</p>` :
@@ -993,7 +1171,7 @@
       else if (state.page === 'settings') page = renderSettings();
       else if (state.page === 'rm') page = renderRM();
 
-      root.innerHTML = page + (state.page !== 'settings' && state.page !== 'rm' ? BottomNav() : '') + (state.page === 'rm' ? '' : renderSheet());
+      root.innerHTML = page + (state.page !== 'settings' && state.page !== 'rm' ? BottomNav() : '') + (state.page === 'rm' ? '' : renderSheet()) + renderFaceInvite();
     }
 
     // ========== GLOBAL HANDLERS ==========
@@ -1083,11 +1261,12 @@
       state.page = 'rm';
       state.error = null;
       render();
+      if (window.__npbPinLoggedIn) window.__npbPinLoggedIn('rm');
       window.scrollTo(0, 0);
     };
     window.rmLogin = () => {
       const v = document.getElementById('rmPin').value;
-      if (v === RM_PIN) { sessionStorage.setItem('npbRmAuthed', '1'); state.error = null; }
+      if (v === RM_PIN) { sessionStorage.setItem('npbRmAuthed', '1'); sessionStorage.setItem('npbAuthed', '1'); state.error = null; if (window.__npbPinLoggedIn) window.__npbPinLoggedIn('rm'); }
       else state.error = t('rmPinWrong');
       render();
     };
@@ -1171,7 +1350,9 @@
       if (state.theme === 'system') applyTheme();
     });
     render();
-    loadCloud().then(() => {
+    window.__npbCloudPromise = loadCloud();
+    window.__npbCloudPromise.then(() => {
+      if (window.__npbGateRefresh) window.__npbGateRefresh();
       render();
       // 拍卡開啟且有待確認兌換：自動完成（成功畫面喺登入後顯示）
       if (FROM_NFC && !RM_MODE) {
@@ -1204,6 +1385,15 @@
         <span class="pinDot"></span><span class="pinDot"></span><span class="pinDot"></span><span class="pinDot"></span>
       </div>
       <div id="pinPad" style="display:grid;grid-template-columns:repeat(3,72px);gap:16px"></div>
+      <button id="faceIdBtn" style="display:none;margin-top:30px;background:none;border:none;cursor:pointer;flex-direction:column;align-items:center;gap:7px;touch-action:manipulation;-webkit-tap-highlight-color:transparent" aria-label="Face ID">
+        <svg width="52" height="52" viewBox="0 0 100 100" fill="none" stroke="#c5a572" stroke-width="4" stroke-linecap="round">
+          <path d="M14 34 V22 a8 8 0 0 1 8-8 h12"/><path d="M66 14 h12 a8 8 0 0 1 8 8 v12"/>
+          <path d="M86 66 v12 a8 8 0 0 1-8 8 H66"/><path d="M34 86 H22 a8 8 0 0 1-8-8 V66"/>
+          <path d="M36 40 v6"/><path d="M64 40 v6"/><path d="M50 42 v12 h-5"/>
+          <path d="M38 68 q12 8 24 0"/>
+        </svg>
+        <span style="font-size:12px;color:#c5a572;letter-spacing:.08em">Face ID</span>
+      </button>
     </div>
     <div style="position:absolute;bottom:34px;font-size:11px;letter-spacing:.2em;color:#5a5348">NEL-001 · RM SUKI</div>
   </div>
@@ -1228,8 +1418,8 @@
       var entered='';
       var lang='zh-HK';
       try{var saved=JSON.parse(localStorage.getItem('nelson-private-bank-v1')||'{}'); if(saved.language) lang=saved.language;}catch(e){}
-      var GT=lang==='en'?{verifying:'Verifying identity',notRecognized:'Not recognized. Please enter PIN',welcome:'Welcome back, Nelson',enterPin:'Please enter PIN',success:'Verified',wrong:'Incorrect PIN. Please try again',cardVerified:'Card Verified · NEL-001'}
-        :{verifying:'正在驗證身份',notRecognized:'未能辨認，請輸入 PIN',welcome:'歡迎回來，Nelson',enterPin:'請輸入 PIN',success:'驗證成功',wrong:'PIN 不正確，請再試一次',cardVerified:'卡片已認證 · NEL-001'};
+      var GT=lang==='en'?{verifying:'Verifying identity',notRecognized:'Not recognized. Please enter PIN',welcome:'Welcome back, Nelson',enterPin:'Please enter PIN',success:'Verified',wrong:'Incorrect PIN. Please try again',cardVerified:'Card Verified · NEL-001',faceFailed:'Face ID failed. Please enter PIN'}
+        :{verifying:'正在驗證身份',notRecognized:'未能辨認，請輸入 PIN',welcome:'歡迎回來，Nelson',enterPin:'請輸入 PIN',success:'驗證成功',wrong:'PIN 不正確，請再試一次',cardVerified:'卡片已認證 · NEL-001',faceFailed:'Face ID 驗證失敗，請輸入 PIN'};
       document.getElementById('faceMsg').textContent=GT.verifying;
       var pinStageEl=document.getElementById('pinStage');
       pinStageEl.children[0].textContent=GT.welcome;
@@ -1262,6 +1452,39 @@
       }else{
         startFace();
       }
+      var faceBtn=document.getElementById('faceIdBtn');
+      function gateHasPasskey(){
+        if(!window.PublicKeyCredential||!navigator.credentials||!navigator.credentials.get) return false;
+        try{
+          var local=JSON.parse(localStorage.getItem('npb-passkeys-local')||'{}');
+          if(local.client||local.rm) return true;
+          var saved=JSON.parse(localStorage.getItem('nelson-private-bank-v1')||'{}');
+          return Array.isArray(saved.passkeys)&&saved.passkeys.length>0;
+        }catch(e){return false;}
+      }
+      window.__npbGateRefresh=function(){ if(faceBtn) faceBtn.style.display=gateHasPasskey()?'flex':'none'; };
+      window.__npbGateRefresh();
+      if(faceBtn) faceBtn.onclick=function(){
+        if(!window.__npbPasskeyLogin) return;
+        faceBtn.style.opacity='0.5';
+        window.__npbPasskeyLogin().then(function(role){
+          faceBtn.style.opacity='';
+          if(role==='rm'){
+            document.getElementById('pinMsg').textContent=GT.success;
+            if(window.__npbEnterRM) window.__npbEnterRM();
+            setTimeout(function(){gate.style.opacity='0';setTimeout(function(){gate.remove();},650);},450);
+          }else if(role==='client'){
+            document.getElementById('pinMsg').textContent=GT.success;
+            sessionStorage.setItem('npbAuthed','1');
+            setTimeout(function(){gate.style.opacity='0';setTimeout(function(){gate.remove();},650);},450);
+          }else{
+            document.getElementById('pinMsg').textContent=GT.faceFailed;
+          }
+        }).catch(function(){
+          faceBtn.style.opacity='';
+          document.getElementById('pinMsg').textContent=GT.faceFailed;
+        });
+      };
       var pad=document.getElementById('pinPad');
       ['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(function(k){
         var b=document.createElement('button');
@@ -1275,6 +1498,7 @@
             if(entered===PIN){
               document.getElementById('pinMsg').textContent=GT.success;
               sessionStorage.setItem('npbAuthed','1');
+              if(window.__npbPinLoggedIn) window.__npbPinLoggedIn('client');
               setTimeout(function(){gate.style.opacity='0';setTimeout(function(){gate.remove();},650);},450);
             }else if(window.__npbGatePin && window.__npbGatePin(entered)==='rm'){
               document.getElementById('pinMsg').textContent=GT.success;
