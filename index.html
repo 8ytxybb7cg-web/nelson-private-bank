@@ -192,7 +192,7 @@
         monetaryType: '金錢型', quantityType: '次數型', disabled: '已停用',
         addOnce: '+1 次', minusOnce: '−1 次', reactivate: '重新啟用', addPrivilege: '新增權益',
         npTitleZhPh: '名稱（中文）', npTitleEnPh: '名稱（英文，可留空）', npDescZhPh: '描述（中文）', npDescEnPh: '描述（英文，可留空）',
-        npValuePh: '價值 HK$', npRemainingPh: '次數', allTx: '全部交易紀錄', resetAll: '重置全部資料',
+        npValuePh: '價值 HK$', npRemainingPh: '次數', npRemainingNa: '次數不適用', allTx: '全部交易紀錄', resetAll: '重置全部資料',
         resetConfirm: '重置全部資料？額度、權益同紀錄會還原到最初狀態。', fillName: '請填權益名稱',
         countAdded: '（加次數）', countRemoved: '（減次數）',
         tapToConfirm: '請拍卡確認', tapHint: '將實體卡輕觸手機背面，完成兌換確認。',
@@ -229,7 +229,7 @@
         monetaryType: 'Monetary', quantityType: 'Quantity', disabled: 'Disabled',
         addOnce: '+1 use', minusOnce: '−1 use', reactivate: 'Reactivate', addPrivilege: 'Add Privilege',
         npTitleZhPh: 'Name (Chinese)', npTitleEnPh: 'Name (English, optional)', npDescZhPh: 'Description (Chinese)', npDescEnPh: 'Description (English, optional)',
-        npValuePh: 'Value HK$', npRemainingPh: 'Uses', allTx: 'All Transactions', resetAll: 'Reset all data',
+        npValuePh: 'Value HK$', npRemainingPh: 'Uses', npRemainingNa: 'Uses N/A', allTx: 'All Transactions', resetAll: 'Reset all data',
         resetConfirm: 'Reset all data? Balance, privileges and records will return to the initial state.', fillName: 'Please enter a privilege name',
         countAdded: ' (use added)', countRemoved: ' (use removed)',
         tapToConfirm: 'Tap Card to Confirm', tapHint: 'Tap your physical card on the back of your phone to confirm this redemption.',
@@ -407,9 +407,16 @@
       } catch (e) { return null; }
     }
 
+    function privilegeUnavailable(p) {
+      if (!p || !p.isActive) return true;
+      return p.type === 'monetary' ? state.availablePrivilege < p.value : p.remaining <= 0;
+    }
+
     function validateRedeem(p) {
-      if (!p || !p.isActive || p.remaining <= 0) return t('alreadyRedeemed');
-      if (p.type === 'monetary' && state.availablePrivilege < p.value) return t('insufficientBalance');
+      if (!p || !p.isActive) return t('disabled');
+      if (p.type === 'monetary') {
+        if (state.availablePrivilege < p.value) return t('insufficientBalance');
+      } else if (p.remaining <= 0) return t('alreadyRedeemed');
       return null;
     }
 
@@ -432,8 +439,6 @@
       if (err) { state.error = err; state.sheetStep = 'confirm'; render(); return false; }
       if (p.type === 'monetary') {
         state.availablePrivilege -= p.value;
-        p.remaining = 0;
-        p.isActive = false;
       } else {
         p.remaining -= 1;
         p.isActive = p.remaining > 0;
@@ -539,7 +544,7 @@
     }
 
     function renderHome() {
-      const active = state.privileges.filter(p => p.isActive && p.remaining > 0).slice(0, 4);
+      const active = state.privileges.filter(p => !privilegeUnavailable(p)).slice(0, 4);
       const recent = state.transactions.slice(0, 3);
       return `
         <div class="pb-nav">
@@ -620,16 +625,17 @@
             </div>
             <div class="space-y-3">
               ${list.map(p => {
-                const redeemed = !p.isActive || p.remaining <= 0;
+                const unavailable = privilegeUnavailable(p);
+                const statusLabel = !p.isActive ? t('disabled') : (p.type === 'monetary' && state.availablePrivilege < p.value) ? t('insufficientBalance') : t('redeemed');
                 return `
-                  <button onclick="${redeemed ? '' : `openPrivilege('${p.id}')`}" class="w-full text-left bg-surface border border-app rounded-2xl p-4 ${redeemed ? 'opacity-50' : ''}" ${redeemed ? 'disabled' : ''}>
+                  <button onclick="${unavailable ? '' : `openPrivilege('${p.id}')`}" class="w-full text-left bg-surface border border-app rounded-2xl p-4 ${unavailable ? 'opacity-50' : ''}" ${unavailable ? 'disabled' : ''}>
                     <div class="flex justify-between items-start">
                       <div class="flex-1 pr-3">
                         <p class="text-sm font-medium text-app mb-1">${loc(p.title)}</p>
                         <p class="text-xs text-muted line-clamp-2">${loc(p.description)}</p>
                       </div>
                       <div class="text-right shrink-0">
-                        ${redeemed ? `<span class="text-xs text-muted">${t('redeemed')}</span>` :
+                        ${unavailable ? `<span class="text-xs text-muted">${statusLabel}</span>` :
                           p.type === 'monetary' ? `<span class="text-sm font-medium text-gold">${formatHKD(p.value)}</span>` :
                           `<span class="text-sm font-medium text-gold">${t('remaining')} ${p.remaining}</span>`}
                       </div>
@@ -783,7 +789,7 @@
               <p class="text-[10px] tracking-[0.2em] text-[#a89f91] mb-8">PRIVATE BANKING FOR ONE</p>
               <h2 class="text-lg font-medium mb-2">${t('authTitle')}</h2>
               <p class="text-sm text-[#c5a572] font-medium mb-1">${loc(p.title)}</p>
-              <p class="text-sm text-[#a89f91] mb-10">${p.type === 'monetary' ? '−' + formatHKD(p.value) : t('remaining') + ' ' + p.remaining + ' → ' + (p.remaining - 1)}</p>
+              <p class="text-sm text-[#a89f91] mb-10">${p.type === 'monetary' ? '−' + formatHKD(p.value) + ' · ' + t('currentBalance') + ' ' + formatHKD(state.availablePrivilege) + ' → ' + formatHKD(after) : t('remaining') + ' ' + p.remaining + ' → ' + (p.remaining - 1)}</p>
               ${state.authPhase === 'face' ? `
                 <div style="position:relative;width:110px;height:110px">
                   <svg viewBox="0 0 100 100" fill="none" stroke="#c5a572" stroke-width="3" stroke-linecap="round" style="width:100%;height:100%">
@@ -827,7 +833,7 @@
               </svg>
               <h2 class="text-xl font-medium text-app mb-2">${t('tapToConfirm')}</h2>
               <p class="text-sm text-gold font-medium mb-1">${loc(p.title)}</p>
-              <p class="text-sm text-muted mb-2">${p.type === 'monetary' ? '−' + formatHKD(p.value) : t('remaining') + ' ' + p.remaining + ' → ' + (p.remaining - 1)}</p>
+              <p class="text-sm text-muted mb-2">${p.type === 'monetary' ? '−' + formatHKD(p.value) + ' · ' + t('currentBalance') + ' ' + formatHKD(state.availablePrivilege) + ' → ' + formatHKD(after) : t('remaining') + ' ' + p.remaining + ' → ' + (p.remaining - 1)}</p>
               <p class="text-xs text-muted mb-8">${t('tapHint')}</p>
               <button onclick="cancelTap()" class="w-full py-3.5 rounded-xl border border-app text-sm text-app">${t('cancel')}</button>
               <button onclick="pinConfirm()" class="w-full py-3 mt-2 text-xs text-muted underline underline-offset-4">${t('noCardPin')}</button>
@@ -855,7 +861,7 @@
                 `}
               </div>
               ${state.error ? `<p class="text-center text-sm text-red-400 mb-4">${state.error}</p>` : ''}
-              <button onclick="doRedeem()" class="w-full py-3.5 rounded-xl bg-gold text-[#0a0a0a] font-medium">${t('confirm')}</button>
+              <button onclick="doRedeem()" class="w-full py-3.5 rounded-xl bg-gold text-[#0a0a0a] font-medium" ${privilegeUnavailable(p) ? 'disabled style="opacity:0.4"' : ''}>${p.type === 'monetary' && state.availablePrivilege < p.value ? t('insufficientBalance') : t('confirm')}</button>
               <button onclick="state.sheetStep='detail';render()" class="w-full py-3 mt-2 text-sm text-muted">${t('cancel')}</button>
             </div>
           </div>
@@ -878,7 +884,7 @@
                 <div class="flex justify-between text-sm"><span class="text-muted">${t('remaining')}</span><span class="text-gold font-medium">${p.remaining}</span></div>
               `}
             </div>
-            <button onclick="state.sheetStep='confirm';state.error=null;render()" class="w-full py-3.5 rounded-xl bg-gold text-[#0a0a0a] font-medium" ${(!p.isActive || p.remaining <= 0) ? 'disabled style="opacity:0.4"' : ''}>${t('redeem')}</button>
+            <button onclick="state.sheetStep='confirm';state.error=null;render()" class="w-full py-3.5 rounded-xl bg-gold text-[#0a0a0a] font-medium" ${privilegeUnavailable(p) ? 'disabled style="opacity:0.4"' : ''}>${p.type === 'monetary' && state.availablePrivilege < p.value ? t('insufficientBalance') : t('redeem')}</button>
             <button onclick="closeSheet()" class="w-full py-3 mt-2 text-sm text-muted">${t('cancel')}</button>
           </div>
         </div>
@@ -926,16 +932,17 @@
               <h2 class="text-xs tracking-widest text-muted uppercase mb-3">${t('privilegeMgmt')}</h2>
               <div class="space-y-3">
                 ${state.privileges.map(p => `
-                  <div class="bg-surface border border-app rounded-2xl p-4 ${(!p.isActive || p.remaining <= 0) ? 'opacity-60' : ''}">
+                  <div class="bg-surface border border-app rounded-2xl p-4 ${privilegeUnavailable(p) ? 'opacity-60' : ''}">
                     <div class="flex justify-between items-start mb-2">
                       <div class="flex-1 pr-3">
                         <p class="text-sm font-medium text-app">${loc(p.title)}</p>
-                        <p class="text-xs text-muted">${p.type === 'monetary' ? t('monetaryType') + ' · ' + formatHKD(p.value) : t('quantityType')} · ${t('remaining')} ${p.remaining}${p.isActive ? '' : ' · ' + t('disabled')}</p>
+                        <p class="text-xs text-muted">${p.type === 'monetary' ? t('monetaryType') + ' · ' + formatHKD(p.value) : t('quantityType') + ' · ' + t('remaining') + ' ' + p.remaining}${p.isActive ? '' : ' · ' + t('disabled')}</p>
                       </div>
                     </div>
                     <div class="flex gap-2">
+                      ${p.type === 'monetary' ? '' : `
                       <button onclick="rmPrivDelta('${p.id}',1)" class="flex-1 py-2 rounded-lg border border-app text-sm text-gold">${t('addOnce')}</button>
-                      <button onclick="rmPrivDelta('${p.id}',-1)" class="flex-1 py-2 rounded-lg border border-app text-sm text-app">${t('minusOnce')}</button>
+                      <button onclick="rmPrivDelta('${p.id}',-1)" class="flex-1 py-2 rounded-lg border border-app text-sm text-app">${t('minusOnce')}</button>`}
                       <button onclick="rmReactivate('${p.id}')" class="flex-1 py-2 rounded-lg border border-app text-sm text-app">${t('reactivate')}</button>
                     </div>
                   </div>`).join('')}
@@ -949,7 +956,7 @@
                 <input id="npDescZh" type="text" placeholder="${t('npDescZhPh')}" class="rm-input" />
                 <input id="npDescEn" type="text" placeholder="${t('npDescEnPh')}" class="rm-input" />
                 <div class="grid grid-cols-3 gap-3">
-                  <select id="npType" class="rm-input"><option value="quantity">${t('quantityType')}</option><option value="monetary">${t('monetaryType')}</option></select>
+                  <select id="npType" onchange="npTypeChange()" class="rm-input"><option value="quantity">${t('quantityType')}</option><option value="monetary">${t('monetaryType')}</option></select>
                   <input id="npValue" type="number" inputmode="numeric" placeholder="${t('npValuePh')}" class="rm-input" />
                   <input id="npRemaining" type="number" inputmode="numeric" placeholder="${t('npRemainingPh')}" value="1" class="rm-input" />
                 </div>
@@ -1100,7 +1107,7 @@
     };
     window.rmPrivDelta = (id, delta) => {
       const p = state.privileges.find(x => x.id === id);
-      if (!p) return;
+      if (!p || p.type === 'monetary') return;
       p.remaining = Math.max(0, p.remaining + delta);
       p.isActive = p.remaining > 0;
       state.transactions.unshift({
@@ -1116,9 +1123,18 @@
     window.rmReactivate = (id) => {
       const p = state.privileges.find(x => x.id === id);
       if (!p) return;
-      if (p.remaining <= 0) p.remaining = 1;
+      if (p.type !== 'monetary' && p.remaining <= 0) p.remaining = 1;
       p.isActive = true;
       save(); render();
+    };
+    window.npTypeChange = () => {
+      const type = document.getElementById('npType').value;
+      const remainingInput = document.getElementById('npRemaining');
+      if (!remainingInput) return;
+      const monetary = type === 'monetary';
+      remainingInput.disabled = monetary;
+      remainingInput.placeholder = monetary ? t('npRemainingNa') : t('npRemainingPh');
+      remainingInput.style.opacity = monetary ? '0.4' : '';
     };
     window.rmAddPrivilege = () => {
       const titleZh = clean(document.getElementById('npTitleZh').value);
@@ -1128,7 +1144,7 @@
       const descEn = clean(document.getElementById('npDescEn').value) || descZh;
       const type = document.getElementById('npType').value;
       const value = type === 'monetary' ? (parseInt(document.getElementById('npValue').value, 10) || 0) : 1;
-      const remaining = Math.max(1, parseInt(document.getElementById('npRemaining').value, 10) || 1);
+      const remaining = type === 'monetary' ? 0 : Math.max(1, parseInt(document.getElementById('npRemaining').value, 10) || 1);
       state.privileges.push({
         id: 'p-' + Date.now(),
         title: { zhHK: titleZh, en: titleEn },
