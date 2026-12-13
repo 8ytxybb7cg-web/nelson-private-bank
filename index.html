@@ -196,6 +196,8 @@
         authTitle: '交易授權', authVerifying: '正在驗證身份', authEnterPin: '請輸入 PIN 確認', authPinWrong: 'PIN 不正確，請再試一次', faceIdRetry: '再試 Face ID',
         faceIdLogin: '用 Face ID 登入', enableFaceId: '啟用 Face ID', enableFaceIdHint: '之後可以用 Face ID 登入，PIN 仍然可用。', later: '稍後',
         faceIdEnabled: 'Face ID 已啟用', faceIdFailed: 'Face ID 驗證失敗，請用 PIN', faceIdConfirm: '用 Face ID 確認', srcFaceId: 'Face ID 確認',
+        faceIdSignIn: 'Face ID 登入', faceIdOn: '已開啟', faceIdOff: '已關閉', faceIdNotRegistered: '未登記，開啟時會登記',
+        faceIdSettingHint: '開啟後優先用 Face ID，關閉就用 PIN', faceIdSetupFailed: 'Face ID 登記失敗，開關保持關閉',
         registeredDevices: '已登記裝置', noDevices: '未有已登記裝置', deleteDevice: '刪除', roleClient: '客戶', roleRm: 'RM', registeredOn: '登記日期',
         leaveTitle: '申請 Annual Leave', leaveHint: '撳開始日子，再撳結束日子', leaveFrom: '開始日子', leaveTo: '結束日子',
         leaveTotal: '共', leaveDayUnit: '日', leaveDeduct: '扣減', leaveAfter: '申請後剩餘', leaveBooked: '已申請',
@@ -242,6 +244,8 @@
         authTitle: 'Transaction Authorization', authVerifying: 'Verifying identity', authEnterPin: 'Please enter PIN to confirm', authPinWrong: 'Incorrect PIN. Please try again', faceIdRetry: 'Try Face ID again',
         faceIdLogin: 'Sign in with Face ID', enableFaceId: 'Enable Face ID', enableFaceIdHint: 'Sign in with Face ID next time. Your PIN will still work.', later: 'Later',
         faceIdEnabled: 'Face ID enabled', faceIdFailed: 'Face ID failed. Please use your PIN', faceIdConfirm: 'Confirm with Face ID', srcFaceId: 'Face ID confirmation',
+        faceIdSignIn: 'Face ID sign-in', faceIdOn: 'On', faceIdOff: 'Off', faceIdNotRegistered: 'Not registered yet — turning on will register',
+        faceIdSettingHint: 'When on, Face ID is used first; when off, use your PIN', faceIdSetupFailed: 'Face ID registration failed. The switch stays off',
         registeredDevices: 'Registered devices', noDevices: 'No registered devices', deleteDevice: 'Delete', roleClient: 'Client', roleRm: 'RM', registeredOn: 'Registered',
         leaveTitle: 'Apply for Annual Leave', leaveHint: 'Tap a start date, then an end date', leaveFrom: 'Start date', leaveTo: 'End date',
         leaveTotal: 'Total', leaveDayUnit: 'day(s)', leaveDeduct: 'Deduct', leaveAfter: 'Remaining after', leaveBooked: 'Booked',
@@ -445,6 +449,19 @@
     const LOCAL_PK_KEY = 'npb-passkeys-local'; // {client: credId, rm: credId} 本機登記記錄
     function localPkMap() { try { return JSON.parse(localStorage.getItem(LOCAL_PK_KEY) || '{}'); } catch (e) { return {}; } }
     function setLocalPk(role, id) { const m = localPkMap(); m[role] = id; localStorage.setItem(LOCAL_PK_KEY, JSON.stringify(m)); }
+    // Face ID 開關：按身份分開存本機（似銀行 app，每部機各自設定）；預設已登記開、未登記關
+    const FACE_ENABLED_KEY = 'npb-face-id-enabled'; // {client: bool, rm: bool}
+    function faceEnabledMap() { try { return JSON.parse(localStorage.getItem(FACE_ENABLED_KEY) || '{}'); } catch (e) { return {}; } }
+    function faceEnabled(role) {
+      const m = faceEnabledMap();
+      if (Object.prototype.hasOwnProperty.call(m, role)) return !!m[role];
+      return !!localPkMap()[role];
+    }
+    function setFaceEnabled(role, on) {
+      const m = faceEnabledMap(); m[role] = !!on;
+      localStorage.setItem(FACE_ENABLED_KEY, JSON.stringify(m));
+      if (window.__npbGateRefresh) window.__npbGateRefresh();
+    }
     function b64u(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
     function unb64u(str) { const b = atob(str.replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); }
     function deviceLabel() {
@@ -502,10 +519,49 @@
     window.enableFaceId = async (role) => {
       try {
         await registerPasskey(role);
+        setFaceEnabled(role, true);
         state.faceInvite = null; state.faceError = null;
       } catch (e) { state.faceError = t('faceIdFailed'); }
       render();
     };
+    // 設定頁手動開關：關閉唔刪 passkey，只係唔用；開啟未登記就即刻登記，成功先變開
+    window.toggleFaceId = async (role) => {
+      if (faceEnabled(role)) {
+        setFaceEnabled(role, false);
+        state.faceError = null; render(); return;
+      }
+      if (localPkMap()[role]) {
+        setFaceEnabled(role, true);
+        state.faceError = null; render(); return;
+      }
+      try {
+        await registerPasskey(role);
+        setFaceEnabled(role, true);
+        state.faceInvite = null; state.faceError = null;
+      } catch (e) {
+        setFaceEnabled(role, false);
+        state.faceError = t('faceIdSetupFailed');
+      }
+      render();
+    };
+    function renderFaceToggle(role) {
+      const on = faceEnabled(role);
+      const registered = !!localPkMap()[role];
+      const status = on ? t('faceIdOn') : (registered ? t('faceIdOff') : t('faceIdOff') + ' · ' + t('faceIdNotRegistered'));
+      return `
+        <div class="flex justify-between items-center gap-4">
+          <div class="flex-1">
+            <p class="text-sm text-app">${t('faceIdSignIn')}${role === 'rm' ? ' (RM)' : ''}</p>
+            <p class="text-xs text-muted mt-0.5">${status}</p>
+            <p class="text-xs text-muted mt-0.5 opacity-70">${t('faceIdSettingHint')}</p>
+          </div>
+          <button onclick="toggleFaceId('${role}')" role="switch" aria-checked="${on}" aria-label="${t('faceIdSignIn')}"
+            style="width:52px;height:30px;border-radius:999px;flex:none;position:relative;touch-action:manipulation;-webkit-tap-highlight-color:transparent;background:${on ? '#c5a572' : 'var(--border)'};transition:background .2s">
+            <span style="position:absolute;top:3px;${on ? 'right:3px' : 'left:3px'};width:24px;height:24px;border-radius:50%;background:#f8f5f0;transition:all .2s"></span>
+          </button>
+        </div>
+        ${state.faceError ? `<p class="text-sm text-red-400 mt-3">${state.faceError}</p>` : ''}`;
+    }
     window.dismissFaceInvite = () => {
       if (state.faceInvite) localStorage.setItem('npb-face-invite-dismissed-' + state.faceInvite, '1');
       state.faceInvite = null; state.faceError = null; render();
@@ -514,17 +570,20 @@
     window.__npbPinLoggedIn = (role) => {
       if (!state.faceSupported) return;
       if (localPkMap()[role]) return;
+      if (Object.prototype.hasOwnProperty.call(faceEnabledMap(), role) && !faceEnabled(role)) return;
       if (localStorage.getItem('npb-face-invite-dismissed-' + role) === '1') return;
       state.faceInvite = role; state.faceError = null; render();
     };
     // 登入頁 Face ID 掣：等雲端載入完先驗，確保已刪除裝置入唔到
-    window.__npbPasskeyLogin = async () => {
+    window.__npbPasskeyLogin = async (roles) => {
       try { if (window.__npbCloudPromise) await window.__npbCloudPromise; } catch (e) {}
-      const found = await verifyPasskey(null);
+      const allowed = Array.isArray(roles) && roles.length ? roles.filter(r => faceEnabled(r)) : ['client', 'rm'].filter(r => faceEnabled(r));
+      if (!allowed.length) return null;
+      const found = await verifyPasskey(allowed);
       return found ? found.role : null;
     };
     window.faceIdRedeem = async () => {
-      if (!getPending()) return;
+      if (!getPending() || !faceEnabled('client')) return;
       try {
         const found = await verifyPasskey(['client']);
         if (found) { const pending = getPending(); if (pending) completeRedeem(pending.privilegeId, 'faceid', pending.id); return; }
@@ -1094,10 +1153,7 @@
             <section>
               <h2 class="text-xs tracking-widest text-muted uppercase mb-3">Face ID</h2>
               <div class="bg-surface rounded-2xl border border-app p-5">
-                ${localPkMap().client
-                  ? `<p class="text-sm text-app">${t('faceIdEnabled')}</p>`
-                  : `<button onclick="enableFaceId('client')" class="w-full py-3 rounded-xl bg-gold text-[#0a0a0a] font-medium text-sm">${t('enableFaceId')}</button>`}
-                ${state.faceError ? `<p class="text-sm text-red-400 mt-3">${state.faceError}</p>` : ''}
+                ${renderFaceToggle('client')}
               </div>
             </section>` : ''}
             <section>
@@ -1187,7 +1243,7 @@
                     ? `<button class="pinKey" style="touch-action:manipulation" onclick="authKey('${k}')">${k}</button>`
                     : '<span style="width:64px;height:64px"></span>').join('')}
                 </div>
-                ${state.faceSupported && state.passkeys.some(pk => pk.role === 'client') ? `
+                ${hasClientPasskey() ? `
                 <button onclick="authFaceRetry()" class="mt-5 flex flex-col items-center gap-1.5" style="touch-action:manipulation" aria-label="Face ID">
                   <svg width="52" height="52" viewBox="0 0 100 100" fill="none" stroke="#c5a572" stroke-width="4" stroke-linecap="round">
                     <path d="M14 34 V22 a8 8 0 0 1 8-8 h12"/><path d="M66 14 h12 a8 8 0 0 1 8 8 v12"/>
@@ -1227,7 +1283,7 @@
               <p class="text-xs text-muted mb-2">${t('tapHint')}</p>
               <p class="text-xs text-gold mb-8">${t('tapNotifyHint')}</p>
               ${state.error ? `<p class="text-sm text-red-400 mb-4">${state.error}</p>` : ''}
-              ${state.faceSupported && state.passkeys.some(pk => pk.role === 'client') ? `
+              ${hasClientPasskey() ? `
               <button onclick="faceIdRedeem()" class="mx-auto mb-4 flex flex-col items-center gap-1.5" style="touch-action:manipulation" aria-label="Face ID">
                 <svg width="52" height="52" viewBox="0 0 100 100" fill="none" stroke="#c5a572" stroke-width="4" stroke-linecap="round">
                   <path d="M14 34 V22 a8 8 0 0 1 8-8 h12"/><path d="M66 14 h12 a8 8 0 0 1 8 8 v12"/>
@@ -1456,8 +1512,7 @@
                       <button onclick="rmDeletePasskey('${pk.id}')" class="text-xs text-red-400 border border-app rounded-lg px-3 py-2">${t('deleteDevice')}</button>
                     </div>`).join('')}
               </div>
-              ${state.faceSupported && !localPkMap().rm ? `<button onclick="enableFaceId('rm')" class="w-full py-3 mt-3 rounded-xl bg-gold text-[#0a0a0a] font-medium text-sm">${t('enableFaceId')} (RM)</button>` : ''}
-              ${state.faceError ? `<p class="text-sm text-red-400 mt-3">${state.faceError}</p>` : ''}
+              ${state.faceSupported ? `<div class="bg-surface rounded-2xl border border-app p-5 mt-3">${renderFaceToggle('rm')}</div>` : ''}
             </section>
             <section>
               <h2 class="text-xs tracking-widest text-muted uppercase mb-3">${t('allTx')}</h2>
@@ -1565,7 +1620,8 @@
     };
     // 無卡在手：有 client passkey 就真 Face ID 優先，失敗/取消先入 PIN；冇 passkey 直接 PIN
     function hasClientPasskey() {
-      return state.faceSupported && state.passkeys.some(pk => pk.role === 'client');
+      // 開關關咗就當冇 Face ID：授權直接 PIN，唔出圖示掣
+      return state.faceSupported && faceEnabled('client') && state.passkeys.some(pk => pk.role === 'client');
     }
     async function tryAuthFace(auto) {
       state.authPhase = 'face';
@@ -1906,15 +1962,22 @@
       pinStageEl.children[0].textContent=GT.welcome;
       document.getElementById('pinMsg').textContent=GT.enterPin;
       var faceBtn=document.getElementById('faceIdBtn');
-      function gateHasPasskey(){
-        if(!window.PublicKeyCredential||!navigator.credentials||!navigator.credentials.get) return false;
+      // 邊個身份開咗 Face ID 開關就出邊個入口；兩個都關直接 PIN
+      function gateFaceRoles(){
+        if(!window.PublicKeyCredential||!navigator.credentials||!navigator.credentials.get) return [];
         try{
           var local=JSON.parse(localStorage.getItem('npb-passkeys-local')||'{}');
-          if(local.client||local.rm) return true;
+          var enabled=JSON.parse(localStorage.getItem('npb-face-id-enabled')||'{}');
           var saved=JSON.parse(localStorage.getItem('nelson-private-bank-v1')||'{}');
-          return Array.isArray(saved.passkeys)&&saved.passkeys.length>0;
-        }catch(e){return false;}
+          var savedPks=Array.isArray(saved.passkeys)?saved.passkeys:[];
+          return ['client','rm'].filter(function(role){
+            var has=!!local[role]||savedPks.some(function(pk){return pk.role===role;});
+            var on=Object.prototype.hasOwnProperty.call(enabled,role)?!!enabled[role]:!!local[role];
+            return has&&on;
+          });
+        }catch(e){return [];}
       }
+      function gateHasPasskey(){ return gateFaceRoles().length>0; }
       // 自動嘗試只限本機已登記嘅 passkey，避免彈系統窗又用唔到
       function gateHasLocalPasskey(){
         if(!window.PublicKeyCredential||!navigator.credentials||!navigator.credentials.get) return false;
@@ -1956,7 +2019,7 @@
         if(faceBusy||!window.__npbPasskeyLogin){ if(auto) showPin(); return; }
         faceBusy=true;
         if(faceBtn) faceBtn.style.opacity='0.5';
-        window.__npbPasskeyLogin().then(function(role){
+        window.__npbPasskeyLogin(gateFaceRoles()).then(function(role){
           faceBusy=false;
           if(faceBtn) faceBtn.style.opacity='';
           if(role==='rm'||role==='client') enterRole(role);
