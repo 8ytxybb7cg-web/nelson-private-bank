@@ -110,56 +110,50 @@
 
     const INITIAL_PRIVILEGES = [
       {
-        id: 'discretionary-spending',
-        title: { zhHK: '任性消費額', en: 'Discretionary Spending' },
-        description: { zhHK: '從專屬額度中兌換 HK$1,000 用作任性消費。', en: 'Redeem HK$1,000 from your privilege balance for discretionary spending.' },
-        category: 'special', type: 'monetary', value: 1000, remaining: 1, isActive: true
+        id: 'chef-rest',
+        title: { zhHK: '主廚休息', en: 'Chef’s Day Off' },
+        description: { zhHK: '主廚今日唔煮飯，呢餐 Suki 包底，叫外賣定出去食都得。', en: 'The chef is off cooking duty today. Suki covers this meal, takeaway or eating out.' },
+        category: 'suki', type: 'monetary', value: 100, remaining: 0, isActive: true
       },
       {
         id: 'suki-treat',
-        title: { zhHK: 'Suki 請客權', en: 'Suki Treat' },
-        description: { zhHK: 'Suki 為你請客一次，金額上限 HK$2,000。', en: 'Suki covers an approved meal or experience up to HK$2,000.' },
-        category: 'suki', type: 'monetary', value: 2000, remaining: 1, isActive: true
+        title: { zhHK: '請客', en: 'Suki Treat' },
+        description: { zhHK: 'Suki 請你食餐好嘅，HK$1,000 額度，唔使同佢客氣。', en: 'Suki treats you to a good meal, HK$1,000 on her.' },
+        category: 'suki', type: 'monetary', value: 1000, remaining: 0, isActive: true
       },
       {
-        id: 'travel-destination',
-        title: { zhHK: '旅行目的地提名權', en: 'Travel Destination Nomination' },
-        description: { zhHK: '你有權提名下一次旅行目的地。', en: 'You may nominate the next travel destination.' },
-        category: 'travel', type: 'quantity', value: 1, remaining: 1, isActive: true
+        id: 'housework-exemption',
+        title: { zhHK: '家務豁免', en: 'Housework Exemption' },
+        description: { zhHK: '今日唔想拖地就唔拖，家務豁免一次，坐定定唞吓。', en: 'Skip the housework this time. Sit back and take a proper break.' },
+        category: 'special', type: 'quantity', value: 1, remaining: 80, isActive: true
       },
       {
-        id: 'travel-upgrade',
-        title: { zhHK: '旅行升級權', en: 'Travel Upgrade' },
-        description: { zhHK: '可要求一次旅行相關升級（需經 Suki 批准）。', en: 'Request a travel-related upgrade, subject to Suki’s approval.' },
-        category: 'travel', type: 'quantity', value: 1, remaining: 1, isActive: true
+        id: 'motorbike-day',
+        title: { zhHK: '小車車日', en: 'Motorbike Day' },
+        description: { zhHK: '自己揸電單車去兜風，玩幾個鐘都得。Suki 怕曬唔跟車，你慢慢玩。', en: 'Take the motorbike out for a spin, even just for a few hours. Suki fears the sun and will not ride pillion, so enjoy it your way.' },
+        category: 'special', type: 'quantity', value: 1, remaining: 30, isActive: true
       },
       {
-        id: 'complete-rest-day',
-        title: { zhHK: '完全放空日', en: 'Complete Rest Day' },
-        description: { zhHK: '一整天無需處理任何義務、差事或行政事務。', en: 'A full day free from obligations, errands or administrative tasks.' },
-        category: 'special', type: 'quantity', value: 1, remaining: 1, isActive: true
+        id: 'supper-call',
+        title: { zhHK: '宵夜召喚', en: 'Supper Call' },
+        description: { zhHK: '半夜肚餓就召喚 Suki，陪食陪買，唔使一個人食宵夜。', en: 'Hungry late at night? Summon Suki to join you for supper, eating and buying together.' },
+        category: 'suki', type: 'quantity', value: 1, remaining: 12, isActive: true
       },
       {
-        id: 'priority-decision',
-        title: { zhHK: '一日優先決策權', en: 'One-Day Priority Decision' },
-        description: { zhHK: '你享有一整天優先決策權。', en: 'You hold priority decision-making rights for one full day.' },
-        category: 'special', type: 'quantity', value: 1, remaining: 1, isActive: true
+        id: 'annual-leave',
+        title: { zhHK: 'Annual Leave', en: 'Annual Leave' },
+        description: { zhHK: '扮真入假紙咁申請假期，揀日子、計日數，批咗就乜都唔使做。', en: 'Apply for leave like a real leave form. Pick your dates, count the days, then do absolutely nothing.' },
+        category: 'special', type: 'quantity', value: 1, remaining: 22, isActive: true, kind: 'leave'
       },
       {
-        id: 'date-arrangement',
-        title: { zhHK: '約會安排權', en: 'Date Arrangement Right' },
-        description: { zhHK: 'Suki 負責安排一次約會。', en: 'Suki takes full responsibility for arranging a date.' },
-        category: 'suki', type: 'quantity', value: 1, remaining: 1, isActive: true
+        id: 'travel-nomination',
+        title: { zhHK: '旅行提名', en: 'Travel Nomination' },
+        description: { zhHK: '下一次旅行去邊，你提名，Suki 跟住你走。', en: 'You nominate the next travel destination, and Suki follows your lead.' },
+        category: 'travel', type: 'quantity', value: 1, remaining: 2, isActive: true
       }
     ];
 
-    const INITIAL_CREDIT = {
-      id: 'credit-birthday-2026',
-      type: 'credit',
-      title: { zhHK: '生日特別額度', en: 'Birthday Privilege Credit' },
-      amount: 10000,
-      timestamp: '2026-10-05T00:00:00+08:00'
-    };
+    const INITIAL_POOL_CREDIT_DATE = '2027-04-03';
 
     // ========== i18n ==========
     const dict = {
@@ -203,6 +197,10 @@
         faceIdLogin: '用 Face ID 登入', enableFaceId: '啟用 Face ID', enableFaceIdHint: '之後可以用 Face ID 登入，PIN 仍然可用。', later: '稍後',
         faceIdEnabled: 'Face ID 已啟用', faceIdFailed: 'Face ID 驗證失敗，請用 PIN', faceIdConfirm: '用 Face ID 確認', srcFaceId: 'Face ID 確認',
         registeredDevices: '已登記裝置', noDevices: '未有已登記裝置', deleteDevice: '刪除', roleClient: '客戶', roleRm: 'RM', registeredOn: '登記日期',
+        leaveTitle: '申請 Annual Leave', leaveHint: '撳開始日子，再撳結束日子', leaveFrom: '開始日子', leaveTo: '結束日子',
+        leaveTotal: '共', leaveDayUnit: '日', leaveDeduct: '扣減', leaveAfter: '申請後剩餘', leaveBooked: '已申請',
+        insufficientLeave: '假期餘額不足', leaveOverlap: '所選日子同已申請假期重疊', leavePast: '唔可以揀過去嘅日子',
+        leaveSelectDates: '請揀日子', leaveSubmit: '提交申請', leaveWeekdays: '日一二三四五六', creditedOn: '入數日期',
         greeting: { morning: '早安', afternoon: '午安', evening: '晚安', night: '晚安' }
       },
       en: {
@@ -245,6 +243,10 @@
         faceIdLogin: 'Sign in with Face ID', enableFaceId: 'Enable Face ID', enableFaceIdHint: 'Sign in with Face ID next time. Your PIN will still work.', later: 'Later',
         faceIdEnabled: 'Face ID enabled', faceIdFailed: 'Face ID failed. Please use your PIN', faceIdConfirm: 'Confirm with Face ID', srcFaceId: 'Face ID confirmation',
         registeredDevices: 'Registered devices', noDevices: 'No registered devices', deleteDevice: 'Delete', roleClient: 'Client', roleRm: 'RM', registeredOn: 'Registered',
+        leaveTitle: 'Apply for Annual Leave', leaveHint: 'Tap a start date, then an end date', leaveFrom: 'Start date', leaveTo: 'End date',
+        leaveTotal: 'Total', leaveDayUnit: 'day(s)', leaveDeduct: 'Deduct', leaveAfter: 'Remaining after', leaveBooked: 'Booked',
+        insufficientLeave: 'Insufficient leave balance', leaveOverlap: 'Selected dates overlap approved leave', leavePast: 'Past dates cannot be selected',
+        leaveSelectDates: 'Please select dates', leaveSubmit: 'Submit application', leaveWeekdays: 'SMTWTFS', creditedOn: 'Credited on',
         greeting: { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', night: 'Good night' }
       }
     };
@@ -287,14 +289,16 @@
     let state = {
       availablePrivilege: 10000,
       privileges: JSON.parse(JSON.stringify(INITIAL_PRIVILEGES)),
-      transactions: [INITIAL_CREDIT],
+      transactions: [],
+      poolCreditDate: INITIAL_POOL_CREDIT_DATE,
       theme: 'system',
       language: 'zh-HK',
       initialized: true,
       page: 'home',
       filter: 'all',
       selectedPrivilege: null,
-      sheetStep: 'detail', // detail | confirm | tap | auth | success
+      sheetStep: 'detail', // detail | leave | confirm | tap | auth | success
+      leaveFrom: null, leaveTo: null, leaveMonth: null, lastLeave: null,
       authPhase: 'face', // face | pin
       authEntered: '',
       authError: false,
@@ -316,7 +320,8 @@
           const saved = JSON.parse(raw);
           state.availablePrivilege = saved.availablePrivilege ?? 10000;
           state.privileges = saved.privileges || JSON.parse(JSON.stringify(INITIAL_PRIVILEGES));
-          state.transactions = saved.transactions || [INITIAL_CREDIT];
+          state.transactions = saved.transactions || [];
+          state.poolCreditDate = saved.poolCreditDate || INITIAL_POOL_CREDIT_DATE;
           state.theme = saved.theme || 'system';
           state.language = saved.language || 'zh-HK';
           if (Array.isArray(saved.passkeys)) state.passkeys = saved.passkeys;
@@ -333,7 +338,8 @@
         theme: state.theme,
         language: state.language,
         passkeys: state.passkeys,
-        pendingRedemption: state.pendingRedemption
+        pendingRedemption: state.pendingRedemption,
+        poolCreditDate: state.poolCreditDate
       }));
     }
 
@@ -370,7 +376,8 @@
               privileges: state.privileges,
               transactions: state.transactions,
               passkeys: state.passkeys,
-              pendingRedemption: state.pendingRedemption
+              pendingRedemption: state.pendingRedemption,
+              poolCreditDate: state.poolCreditDate
             },
             updated_at: new Date().toISOString()
           })
@@ -394,6 +401,7 @@
           if (typeof d.availablePrivilege === 'number') state.availablePrivilege = d.availablePrivilege;
           if (Array.isArray(d.privileges) && d.privileges.length) state.privileges = d.privileges;
           if (Array.isArray(d.transactions)) state.transactions = d.transactions;
+          state.poolCreditDate = d.poolCreditDate || INITIAL_POOL_CREDIT_DATE;
           if (Array.isArray(d.passkeys)) {
             const merged = d.passkeys.slice();
             state.passkeys.forEach(pk => { if (!merged.some(x => x.id === pk.id)) merged.push(pk); });
@@ -569,6 +577,15 @@
       return (neg ? '−' : '+') + (isHkd ? formatHKD(tx.amount) : tx.amount);
     }
 
+    function txSubtitle(tx) {
+      let line = formatDate(tx.timestamp) + ' · ' + sourceLabel(tx);
+      if (tx.leaveFrom && tx.leaveTo) line += ' · ' + formatLeaveDate(tx.leaveFrom) + ' → ' + formatLeaveDate(tx.leaveTo) + ' · ' + t('leaveTotal') + ' ' + (tx.leaveDays || tx.amount) + ' ' + t('leaveDayUnit');
+      return line;
+    }
+    function creditedOnText() {
+      return t('creditedOn') + (state.language === 'zh-HK' ? '：' : ': ') + formatLeaveDate(state.poolCreditDate || INITIAL_POOL_CREDIT_DATE);
+    }
+
     function validPending(p) {
       if (!p || !p.id || !p.privilegeId || !p.ts) return null;
       if (Date.now() - p.ts > 24 * 3600 * 1000) return null; // 24 小時過期
@@ -627,6 +644,8 @@
           if (typeof d.availablePrivilege === 'number') state.availablePrivilege = d.availablePrivilege;
           if (Array.isArray(d.privileges) && d.privileges.length) state.privileges = d.privileges;
           state.transactions = d.transactions;
+          state.poolCreditDate = d.poolCreditDate || state.poolCreditDate || INITIAL_POOL_CREDIT_DATE;
+          if (tx.leaveFrom) state.lastLeave = { from: tx.leaveFrom, to: tx.leaveTo, days: tx.leaveDays };
           if (Array.isArray(d.passkeys)) {
             const merged = d.passkeys.slice();
             state.passkeys.forEach(pk => { if (!merged.some(x => x.id === pk.id)) merged.push(pk); });
@@ -657,13 +676,75 @@
       return null;
     }
 
+
+    // ========== Annual Leave 月曆 ==========
+    function isLeave(p) { return !!p && (p.kind === 'leave' || p.id === 'annual-leave'); }
+    function dateKey(d) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function todayKey() { return dateKey(new Date()); }
+    function parseDateKey(key) {
+      const parts = String(key || '').split('-').map(Number);
+      return new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+    }
+    function addDaysKey(key, n) {
+      const d = parseDateKey(key); d.setDate(d.getDate() + n); return dateKey(d);
+    }
+    function leaveDaysBetween(from, to) {
+      if (!from || !to) return 0;
+      return Math.round((parseDateKey(to) - parseDateKey(from)) / 86400000) + 1; // 首尾都計
+    }
+    function formatLeaveDate(key) {
+      if (!key) return '—';
+      const d = parseDateKey(key);
+      if (state.language === 'zh-HK') return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+      return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+    function bookedLeaveDates() {
+      const set = new Set();
+      (state.transactions || []).forEach(tx => {
+        if (!tx.leaveFrom || !tx.leaveTo) return;
+        let cur = tx.leaveFrom;
+        for (let i = 0; i < 366 && cur <= tx.leaveTo; i++) { set.add(cur); cur = addDaysKey(cur, 1); }
+      });
+      return set;
+    }
+    function validateLeave(p, from, to) {
+      if (!from || !to) return t('leaveSelectDates');
+      if (from < todayKey()) return t('leavePast');
+      const days = leaveDaysBetween(from, to);
+      if (days <= 0) return t('leaveSelectDates');
+      const booked = bookedLeaveDates();
+      let cur = from;
+      for (let i = 0; i < days; i++) { if (booked.has(cur)) return t('leaveOverlap'); cur = addDaysKey(cur, 1); }
+      if (days > p.remaining) return t('insufficientLeave');
+      return null;
+    }
+    function pendingLeave() {
+      const pend = state.pendingRedemption;
+      return (pend && pend.leaveFrom && pend.leaveTo) ? pend : null;
+    }
+    function redeemCount(p) {
+      const pend = pendingLeave();
+      return pend ? (pend.leaveDays || leaveDaysBetween(pend.leaveFrom, pend.leaveTo)) : 1;
+    }
+    function redeemSummaryText(p) {
+      if (p.type === 'monetary') return '−' + formatHKD(p.value) + ' · ' + t('currentBalance') + ' ' + formatHKD(state.availablePrivilege) + ' → ' + formatHKD(state.availablePrivilege - p.value);
+      const pend = pendingLeave();
+      const count = redeemCount(p);
+      const range = pend ? formatLeaveDate(pend.leaveFrom) + ' → ' + formatLeaveDate(pend.leaveTo) + ' · ' + t('leaveTotal') + ' ' + count + ' ' + t('leaveDayUnit') + ' · ' : '';
+      return range + t('remaining') + ' ' + p.remaining + ' → ' + (p.remaining - count);
+    }
+
     // 撳「確認兌換」後直接去授權畫面（Face ID 為主，似真銀行授權，繞開 NFC 通知限制），唔即刻扣。
     // 拍卡降為授權畫面入面嘅次要選項。
-    function startAuthConfirm(id) {
+    function startAuthConfirm(id, leave) {
       const p = state.privileges.find(x => x.id === id);
-      const err = validateRedeem(p);
-      if (err) { state.error = err; render(); return; }
-      setPending({ id: 'pend-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8), privilegeId: id, ts: Date.now() });
+      const err = validateRedeem(p) || (isLeave(p) ? validateLeave(p, leave && leave.from, leave && leave.to) : null);
+      if (err) { state.error = err; if (isLeave(p)) state.sheetStep = 'leave'; render(); return; }
+      const pending = { id: 'pend-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8), privilegeId: id, ts: Date.now() };
+      if (isLeave(p) && leave) { pending.leaveFrom = leave.from; pending.leaveTo = leave.to; pending.leaveDays = leaveDaysBetween(leave.from, leave.to); }
+      setPending(pending);
       state.selectedPrivilege = p;
       state.sheetStep = 'auth';
       state.authEntered = '';
@@ -683,6 +764,7 @@
         if (doneTx) {
           clearPending();
           state.selectedPrivilege = state.privileges.find(x => x.id === doneTx.privilegeId) || state.selectedPrivilege;
+          if (doneTx.leaveFrom) state.lastLeave = { from: doneTx.leaveFrom, to: doneTx.leaveTo, days: doneTx.leaveDays };
           state.sheetStep = 'success';
           state.lastSource = doneTx.source || source;
           state.error = null;
@@ -693,24 +775,31 @@
         }
       }
       const p = state.privileges.find(x => x.id === id);
-      const err = validateRedeem(p);
+      const leaveFrom = isLeave(p) ? ((pending && pending.leaveFrom) || state.leaveFrom) : null;
+      const leaveTo = isLeave(p) ? ((pending && pending.leaveTo) || state.leaveTo) : null;
+      const leaveDays = isLeave(p) ? leaveDaysBetween(leaveFrom, leaveTo) : 0;
+      const err = validateRedeem(p) || (isLeave(p) ? validateLeave(p, leaveFrom, leaveTo) : null);
       clearPending();
       stopPendingPoll();
-      if (err) { state.error = err; state.sheetStep = 'confirm'; saveNow(); render(); return false; }
+      if (err) { state.error = err; state.sheetStep = isLeave(p) ? 'leave' : 'confirm'; saveNow(); render(); return false; }
       if (p.type === 'monetary') {
         state.availablePrivilege -= p.value;
       } else {
-        p.remaining -= 1;
+        p.remaining -= isLeave(p) ? leaveDays : 1;
         p.isActive = p.remaining > 0;
       }
+      if (isLeave(p)) state.lastLeave = { from: leaveFrom, to: leaveTo, days: leaveDays };
       state.transactions.unshift({
         id: 'tx-' + Date.now(),
         pendingId: pid || undefined,
         type: 'redemption',
         privilegeId: p.id,
         title: p.title,
-        amount: p.type === 'monetary' ? p.value : 1,
+        amount: p.type === 'monetary' ? p.value : (isLeave(p) ? leaveDays : 1),
         unit: p.type === 'monetary' ? 'hkd' : 'count',
+        leaveFrom: isLeave(p) ? leaveFrom : undefined,
+        leaveTo: isLeave(p) ? leaveTo : undefined,
+        leaveDays: isLeave(p) ? leaveDays : undefined,
         source: source,
         timestamp: new Date().toISOString()
       });
@@ -727,7 +816,8 @@
       if (!confirm('Reset all demo data?')) return;
       state.availablePrivilege = 10000;
       state.privileges = JSON.parse(JSON.stringify(INITIAL_PRIVILEGES));
-      state.transactions = [INITIAL_CREDIT];
+      state.transactions = [];
+      state.poolCreditDate = INITIAL_POOL_CREDIT_DATE;
       clearPending();
       stopPendingPoll();
       state.theme = 'system';
@@ -827,7 +917,8 @@
             <div class="bg-surface rounded-2xl border border-app p-5">
               <p class="text-xs text-muted tracking-wide mb-2">${t('availablePrivilege')}</p>
               <p class="text-3xl font-medium balance text-app">${formatHKD(state.availablePrivilege)}</p>
-              <p class="text-xs text-muted mt-2">${t('relationshipManager')} · ${CLIENT.relationshipManager}</p>
+              <p class="text-xs text-gold mt-2">${creditedOnText()}</p>
+              <p class="text-xs text-muted mt-1">${t('relationshipManager')} · ${CLIENT.relationshipManager}</p>
             </div>
             ${DigitalCard()}
             ${active.length ? `
@@ -857,7 +948,7 @@
                     <div class="flex justify-between items-center p-4">
                       <div>
                         <p class="text-sm text-app">${loc(tx.title)}</p>
-                        <p class="text-xs text-muted mt-0.5">${formatDate(tx.timestamp)} · ${sourceLabel(tx)}</p>
+                        <p class="text-xs text-muted mt-0.5">${txSubtitle(tx)}</p>
                       </div>
                       <p class="text-sm font-medium balance ${tx.type === 'credit' ? 'text-gold' : 'text-app'}">${txAmountText(tx)}</p>
                     </div>
@@ -923,7 +1014,7 @@
                   <div class="flex justify-between items-center p-4">
                     <div>
                       <p class="text-sm text-app">${loc(tx.title)}</p>
-                      <p class="text-xs text-muted mt-0.5">${formatDate(tx.timestamp)} · ${sourceLabel(tx)}</p>
+                      <p class="text-xs text-muted mt-0.5">${txSubtitle(tx)}</p>
                     </div>
                     <p class="text-sm font-medium balance ${tx.type === 'credit' ? 'text-gold' : 'text-app'}">${txAmountText(tx)}</p>
                   </div>
@@ -1045,6 +1136,7 @@
               <h2 class="text-xl font-medium text-app mb-2">${t('privilegeRedeemed')}</h2>
               <p class="text-sm text-muted mb-1">${t('requestRecorded')}</p>
               <p class="text-xs text-muted mb-1">${state.lastSource === 'nfc' ? t('srcNfc') : state.lastSource === 'pin' ? t('srcPin') : state.lastSource === 'faceid' ? t('srcFaceId') : state.lastSource === 'direct' ? t('srcDirect') : ''}</p>
+              ${state.lastLeave && isLeave(p) ? `<p class="text-sm text-gold mb-1">${formatLeaveDate(state.lastLeave.from)} → ${formatLeaveDate(state.lastLeave.to)}</p><p class="text-xs text-muted mb-2">${t('leaveTotal')} ${state.lastLeave.days} ${t('leaveDayUnit')} · ${t('remaining')} ${p.remaining}</p>` : ''}
               <p class="text-xs text-gold mb-8">${t('fromSuki')}</p>
               <button onclick="closeSheet()" class="w-full py-3.5 rounded-xl bg-gold text-[#0a0a0a] font-medium">${t('close')}</button>
             </div>
@@ -1062,7 +1154,7 @@
               <p class="text-[10px] tracking-[0.2em] text-[#a89f91] mb-5">PRIVATE BANKING FOR ONE</p>
               <h2 class="text-lg font-medium mb-2">${t('authTitle')}</h2>
               <p class="text-sm text-[#c5a572] font-medium mb-1">${loc(p.title)}</p>
-              <p class="text-sm text-[#a89f91] mb-6">${p.type === 'monetary' ? '−' + formatHKD(p.value) + ' · ' + t('currentBalance') + ' ' + formatHKD(state.availablePrivilege) + ' → ' + formatHKD(after) : t('remaining') + ' ' + p.remaining + ' → ' + (p.remaining - 1)}</p>
+              <p class="text-sm text-[#a89f91] mb-6">${redeemSummaryText(p)}</p>
               ${state.authPhase === 'face' ? `
                 <div style="position:relative;width:110px;height:110px">
                   <svg viewBox="0 0 100 100" fill="none" stroke="#c5a572" stroke-width="3" stroke-linecap="round" style="width:100%;height:100%">
@@ -1131,7 +1223,7 @@
               </svg>
               <h2 class="text-xl font-medium text-app mb-2">${t('tapToConfirm')}</h2>
               <p class="text-sm text-gold font-medium mb-1">${loc(p.title)}</p>
-              <p class="text-sm text-muted mb-2">${p.type === 'monetary' ? '−' + formatHKD(p.value) + ' · ' + t('currentBalance') + ' ' + formatHKD(state.availablePrivilege) + ' → ' + formatHKD(after) : t('remaining') + ' ' + p.remaining + ' → ' + (p.remaining - 1)}</p>
+              <p class="text-sm text-muted mb-2">${redeemSummaryText(p)}</p>
               <p class="text-xs text-muted mb-2">${t('tapHint')}</p>
               <p class="text-xs text-gold mb-8">${t('tapNotifyHint')}</p>
               ${state.error ? `<p class="text-sm text-red-400 mb-4">${state.error}</p>` : ''}
@@ -1152,6 +1244,71 @@
         `;
       }
 
+
+      if (state.sheetStep === 'leave') {
+        const now = new Date();
+        const monthKey = state.leaveMonth || (now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'));
+        const mp = monthKey.split('-').map(Number);
+        const year = mp[0], month = mp[1] - 1;
+        const first = new Date(year, month, 1);
+        const startOffset = first.getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const booked = bookedLeaveDates();
+        const today = todayKey();
+        const selDays = (state.leaveFrom && state.leaveTo) ? leaveDaysBetween(state.leaveFrom, state.leaveTo) : 0;
+        const leaveErr = selDays ? validateLeave(p, state.leaveFrom, state.leaveTo) : null;
+        const monthLabel = state.language === 'zh-HK'
+          ? year + '年' + (month + 1) + '月'
+          : first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+        const canPrev = monthKey > (now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'));
+        let cells = '';
+        for (let i = 0; i < startOffset; i++) cells += '<span></span>';
+        for (let d = 1; d <= daysInMonth; d++) {
+          const key = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+          const isPast = key < today;
+          const isBooked = booked.has(key);
+          const inRange = state.leaveFrom && state.leaveTo && key >= state.leaveFrom && key <= state.leaveTo;
+          const isEnd = key === state.leaveFrom || key === state.leaveTo;
+          const disabled = isPast || isBooked;
+          const style = isEnd
+            ? 'background:#c5a572;color:#0a0a0a;font-weight:600'
+            : inRange ? 'background:rgba(197,165,114,.28);color:#f8f5f0'
+            : disabled ? 'color:#5a5348;opacity:.45'
+            : 'color:#f8f5f0';
+          cells += `<button ${disabled ? 'disabled' : `onclick="leavePick('${key}')"`} class="relative flex flex-col items-center justify-center rounded-xl" style="min-height:46px;touch-action:manipulation;${style}" aria-label="${key}${isBooked ? ' ' + t('leaveBooked') : ''}"><span class="text-sm">${d}</span>${isBooked ? `<span style="font-size:9px;color:#c5a572;line-height:1">${t('leaveBooked')}</span>` : ''}</button>`;
+        }
+        return `
+          <div class="fixed inset-0 z-50 flex items-end justify-center fade-in">
+            <div class="absolute inset-0 bg-black/70" onclick="cancelLeave()"></div>
+            <div class="relative w-full max-w-lg rounded-t-3xl p-6 pb-safe sheet-enter" style="background:#0a0a0a;color:#f8f5f0;border-top:1px solid rgba(197,165,114,.35);max-height:92vh;overflow-y-auto">
+              <div class="w-10 h-1 rounded-full mx-auto mb-5" style="background:#2a2a2a"></div>
+              <h2 class="text-xl font-medium mb-1 text-center">${t('leaveTitle')}</h2>
+              <p class="text-xs text-center mb-5" style="color:#a89f91">${t('leaveHint')} · ${t('remaining')} ${p.remaining} ${t('leaveDayUnit')}</p>
+              <div class="flex items-center justify-between mb-3">
+                <button onclick="leaveNavMonth(-1)" ${canPrev ? '' : 'disabled style="opacity:.25"'} class="px-4 py-2 rounded-xl text-lg" style="border:1px solid #2a2a2a;color:#c5a572;touch-action:manipulation" aria-label="Previous month">‹</button>
+                <p class="text-base font-medium" style="color:#c5a572">${monthLabel}</p>
+                <button onclick="leaveNavMonth(1)" class="px-4 py-2 rounded-xl text-lg" style="border:1px solid #2a2a2a;color:#c5a572;touch-action:manipulation" aria-label="Next month">›</button>
+              </div>
+              <div class="grid grid-cols-7 gap-1 mb-1">
+                ${t('leaveWeekdays').split('').map(w => `<span class="text-center text-[11px] py-1" style="color:#a89f91">${w}</span>`).join('')}
+              </div>
+              <div class="grid grid-cols-7 gap-1 mb-5">${cells}</div>
+              <div class="rounded-2xl p-4 mb-4 space-y-2" style="background:#141414;border:1px solid #2a2a2a">
+                <div class="flex justify-between text-sm"><span style="color:#a89f91">${t('leaveFrom')}</span><span>${formatLeaveDate(state.leaveFrom)}</span></div>
+                <div class="flex justify-between text-sm"><span style="color:#a89f91">${t('leaveTo')}</span><span>${formatLeaveDate(state.leaveTo)}</span></div>
+                <div class="flex justify-between text-sm"><span style="color:#a89f91">${t('leaveTotal')}</span><span style="color:#c5a572">${selDays ? selDays + ' ' + t('leaveDayUnit') : '—'}</span></div>
+                <div class="flex justify-between text-sm"><span style="color:#a89f91">${t('leaveDeduct')}</span><span>${selDays ? '−' + selDays + ' ' + t('leaveDayUnit') : '—'}</span></div>
+                <div class="flex justify-between text-sm font-medium"><span style="color:#a89f91">${t('leaveAfter')}</span><span style="color:#c5a572">${selDays ? (p.remaining - selDays) + ' ' + t('leaveDayUnit') : p.remaining + ' ' + t('leaveDayUnit')}</span></div>
+              </div>
+              ${leaveErr ? `<p class="text-center text-sm text-red-400 mb-4">${leaveErr}</p>` : ''}
+              ${state.error && state.error !== leaveErr ? `<p class="text-center text-sm text-red-400 mb-4">${state.error}</p>` : ''}
+              <button onclick="submitLeave()" ${(!selDays || leaveErr) ? 'disabled style="opacity:.4"' : ''} class="w-full py-3.5 rounded-xl bg-gold text-[#0a0a0a] font-medium" style="touch-action:manipulation">${t('leaveSubmit')}</button>
+              <button onclick="cancelLeave()" class="w-full py-3 mt-2 text-sm" style="color:#a89f91;touch-action:manipulation">${t('cancel')}</button>
+            </div>
+          </div>
+        `;
+      }
+
       if (state.sheetStep === 'confirm') {
         return `
           <div class="fixed inset-0 z-50 flex items-end justify-center fade-in">
@@ -1166,8 +1323,9 @@
                   <div class="flex justify-between text-sm"><span class="text-muted">${t('redemptionAmount')}</span><span class="text-red-400">−${formatHKD(p.value)}</span></div>
                   <div class="border-t border-app pt-3 flex justify-between text-sm font-medium"><span class="text-muted">${t('balanceAfter')}</span><span class="text-gold">${formatHKD(after)}</span></div>
                 ` : `
+                  ${pendingLeave() ? `<div class="flex justify-between text-sm"><span class="text-muted">${t('leaveFrom')} → ${t('leaveTo')}</span><span>${formatLeaveDate(pendingLeave().leaveFrom)} → ${formatLeaveDate(pendingLeave().leaveTo)}</span></div>` : ''}
                   <div class="flex justify-between text-sm"><span class="text-muted">${t('currentRemaining')}</span><span>${p.remaining}</span></div>
-                  <div class="flex justify-between text-sm font-medium"><span class="text-muted">${t('afterRedemption')}</span><span class="text-gold">${p.remaining - 1}</span></div>
+                  <div class="flex justify-between text-sm font-medium"><span class="text-muted">${t('afterRedemption')}</span><span class="text-gold">${p.remaining - redeemCount(p)}</span></div>
                 `}
               </div>
               ${state.error ? `<p class="text-center text-sm text-red-400 mb-4">${state.error}</p>` : ''}
@@ -1194,7 +1352,7 @@
                 <div class="flex justify-between text-sm"><span class="text-muted">${t('remaining')}</span><span class="text-gold font-medium">${p.remaining}</span></div>
               `}
             </div>
-            <button onclick="state.sheetStep='confirm';state.error=null;render()" class="w-full py-3.5 rounded-xl bg-gold text-[#0a0a0a] font-medium" ${privilegeUnavailable(p) ? 'disabled style="opacity:0.4"' : ''}>${p.type === 'monetary' && state.availablePrivilege < p.value ? t('insufficientBalance') : t('redeem')}</button>
+            <button onclick="${isLeave(p) ? 'openLeave()' : "state.sheetStep='confirm';state.error=null;render()"}" class="w-full py-3.5 rounded-xl bg-gold text-[#0a0a0a] font-medium" ${privilegeUnavailable(p) ? 'disabled style="opacity:0.4"' : ''}>${p.type === 'monetary' && state.availablePrivilege < p.value ? t('insufficientBalance') : t('redeem')}</button>
             <button onclick="closeSheet()" class="w-full py-3 mt-2 text-sm text-muted">${t('cancel')}</button>
           </div>
         </div>
@@ -1230,6 +1388,7 @@
             <div class="bg-surface rounded-2xl border border-app p-5">
               <p class="text-xs text-muted mb-1">${t('currentBalance')} · ${cloudText}</p>
               <p class="text-3xl font-medium balance text-app">${formatHKD(state.availablePrivilege)}</p>
+              <p class="text-xs text-gold mt-2">${creditedOnText()}</p>
               <div class="grid grid-cols-2 gap-3 mt-4">
                 <input id="rmAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="${t('adjustAmountPh')}" class="rm-input" />
                 <input id="rmNote" type="text" placeholder="${t('adjustNotePh')}" class="rm-input" />
@@ -1247,7 +1406,7 @@
                     <div class="flex justify-between items-start mb-2">
                       <div class="flex-1 pr-3">
                         <p class="text-sm font-medium text-app">${loc(p.title)}</p>
-                        <p class="text-xs text-muted">${p.type === 'monetary' ? t('monetaryType') + ' · ' + formatHKD(p.value) : t('quantityType') + ' · ' + t('remaining') + ' ' + p.remaining}${p.isActive ? '' : ' · ' + t('disabled')}</p>
+                        <p class="text-xs text-muted">${p.type === 'monetary' ? t('monetaryType') + ' · ' + formatHKD(p.value) : t('quantityType') + ' · ' + t('remaining') + ' ' + p.remaining + (isLeave(p) ? ' ' + t('leaveDayUnit') : '')}${p.isActive ? '' : ' · ' + t('disabled')}</p>
                       </div>
                     </div>
                     ${p.type === 'monetary' ? `
@@ -1308,7 +1467,7 @@
                     <div class="flex justify-between items-center p-4">
                       <div>
                         <p class="text-sm text-app">${loc(tx.title)}</p>
-                        <p class="text-xs text-muted mt-0.5">${formatDate(tx.timestamp)} · ${sourceLabel(tx)}</p>
+                        <p class="text-xs text-muted mt-0.5">${txSubtitle(tx)}</p>
                       </div>
                       <p class="text-sm font-medium balance ${tx.type === 'credit' ? 'text-gold' : 'text-app'}">${txAmountText(tx)}</p>
                     </div>`).join('')}
@@ -1364,11 +1523,44 @@
     window.doRedeem = () => {
       if (state.selectedPrivilege) startAuthConfirm(state.selectedPrivilege.id);
     };
+    window.openLeave = () => {
+      const now = new Date();
+      state.leaveFrom = null; state.leaveTo = null; state.lastLeave = null;
+      state.leaveMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+      state.sheetStep = 'leave'; state.error = null; render();
+    };
+    window.leaveNavMonth = (delta) => {
+      const now = new Date();
+      const cur = (state.leaveMonth || (now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'))).split('-').map(Number);
+      const d = new Date(cur[0], cur[1] - 1 + delta, 1);
+      const minKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+      const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+      if (key < minKey) return;
+      state.leaveMonth = key; render();
+    };
+    window.leavePick = (key) => {
+      if (key < todayKey() || bookedLeaveDates().has(key)) return;
+      if (!state.leaveFrom || (state.leaveFrom && state.leaveTo)) { state.leaveFrom = key; state.leaveTo = null; }
+      else if (key < state.leaveFrom) { state.leaveFrom = key; }
+      else { state.leaveTo = key; }
+      state.error = null; render();
+    };
+    window.submitLeave = () => {
+      const p = state.selectedPrivilege;
+      if (!p || !isLeave(p)) return;
+      const err = validateLeave(p, state.leaveFrom, state.leaveTo);
+      if (err) { state.error = err; render(); return; }
+      startAuthConfirm(p.id, { from: state.leaveFrom, to: state.leaveTo });
+    };
+    window.cancelLeave = () => {
+      state.leaveFrom = null; state.leaveTo = null; state.error = null;
+      state.sheetStep = 'detail'; render();
+    };
     window.cancelTap = () => {
       clearPending();
       stopPendingPoll();
       saveNow(); // 清雲端 pending
-      state.sheetStep = 'detail';
+      state.sheetStep = isLeave(state.selectedPrivilege) && state.leaveFrom ? 'leave' : 'detail';
       render();
     };
     // 無卡在手：有 client passkey 就真 Face ID 優先，失敗/取消先入 PIN；冇 passkey 直接 PIN
@@ -1418,7 +1610,7 @@
       clearPending();
       stopPendingPoll();
       saveNow(); // 清雲端 pending，取消唔扣數
-      state.sheetStep = 'detail';
+      state.sheetStep = isLeave(state.selectedPrivilege) && state.leaveFrom ? 'leave' : 'detail';
       render();
     };
     window.authUsePin = () => {
@@ -1618,7 +1810,8 @@
       if (!confirm(t('resetConfirm'))) return;
       state.availablePrivilege = 10000;
       state.privileges = JSON.parse(JSON.stringify(INITIAL_PRIVILEGES));
-      state.transactions = [INITIAL_CREDIT];
+      state.transactions = [];
+      state.poolCreditDate = INITIAL_POOL_CREDIT_DATE;
       clearPending();
       stopPendingPoll();
       save(); render();
