@@ -185,7 +185,7 @@
         language: '語言', about: '關於',
         aboutText: '這是為 Nelson 專屬打造的虛構私人銀行體驗。',
         fictionalNote: '本應用並非真實銀行服務。所有額度與交易均為虛構。',
-        rmTitle: 'RM 後台 · SUKI', rmLogin: '登入後台', rmPinWrong: 'RM PIN 不正確', backToClient: '返回客戶頁面', clientPage: '客戶頁面',
+        rmTitle: 'RM 後台 · SUKI', rmLogin: '登入後台', rmPinWrong: 'RM PIN 不正確', backToClient: '返回客戶頁面', clientPage: '客戶頁面', backToFront: '返回前台',
         cloudSynced: '雲端已同步', cloudLocal: '本機模式（未啟用雲端，見 SETUP.md）',
         adjustAmountPh: '金額 HK$', adjustNotePh: '備註（例：生日入額）', rmAdjustNote: 'RM 調整額度',
         addBalance: '加額度', deductBalance: '扣額度', privilegeMgmt: '權益管理',
@@ -221,7 +221,7 @@
         language: 'Language', about: 'About',
         aboutText: 'A fictional private banking experience created exclusively for Nelson.',
         fictionalNote: 'This is not a real banking service. All balances and transactions are fictional.',
-        rmTitle: 'RM Console · SUKI', rmLogin: 'Sign in to Console', rmPinWrong: 'Incorrect RM PIN', backToClient: 'Back to client page', clientPage: 'Client page',
+        rmTitle: 'RM Console · SUKI', rmLogin: 'Sign in to Console', rmPinWrong: 'Incorrect RM PIN', backToClient: 'Back to client page', clientPage: 'Client page', backToFront: 'Back to main page',
         cloudSynced: 'Cloud synced', cloudLocal: 'Local mode (cloud not enabled, see SETUP.md)',
         adjustAmountPh: 'Amount HK$', adjustNotePh: 'Note (e.g. Birthday credit)', rmAdjustNote: 'RM balance adjustment',
         addBalance: 'Add balance', deductBalance: 'Deduct balance', privilegeMgmt: 'Privilege Management',
@@ -861,7 +861,7 @@
         <div class="pb-10">
           <header class="flex items-center justify-between px-5 pt-safe pb-3">
             <h1 class="text-lg font-medium tracking-wide text-app">${t('rmTitle')}</h1>
-            <a href="./" class="text-xs text-gold">${t('clientPage')}</a>
+            <button onclick="nav('home')" class="text-xs text-gold">${t('backToFront')}</button>
           </header>
           <div class="px-5 space-y-6">
             <div class="bg-surface rounded-2xl border border-app p-5">
@@ -979,6 +979,16 @@
     window.directConfirm = () => {
       const pending = getPending();
       if (pending) completeRedeem(pending.privilegeId, 'direct');
+    };
+    // 登入閘分流：同一登入頁入 RM PIN 直接入後台（畫面唔作任何提示）
+    window.__npbGatePin = (v) => (v === RM_PIN ? 'rm' : null);
+    window.__npbEnterRM = () => {
+      sessionStorage.setItem('npbRmAuthed', '1');
+      sessionStorage.setItem('npbAuthed', '1');
+      state.page = 'rm';
+      state.error = null;
+      render();
+      window.scrollTo(0, 0);
     };
     window.rmLogin = () => {
       const v = document.getElementById('rmPin').value;
@@ -1159,6 +1169,10 @@
             if(entered===PIN){
               document.getElementById('pinMsg').textContent=GT.success;
               sessionStorage.setItem('npbAuthed','1');
+              setTimeout(function(){gate.style.opacity='0';setTimeout(function(){gate.remove();},650);},450);
+            }else if(window.__npbGatePin && window.__npbGatePin(entered)==='rm'){
+              document.getElementById('pinMsg').textContent=GT.success;
+              if(window.__npbEnterRM) window.__npbEnterRM();
               setTimeout(function(){gate.style.opacity='0';setTimeout(function(){gate.remove();},650);},450);
             }else{
               var dots=document.getElementById('pinDots');
