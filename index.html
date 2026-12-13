@@ -197,7 +197,7 @@
         countAdded: '（加次數）', countRemoved: '（減次數）',
         tapToConfirm: '請拍卡確認', tapHint: '將實體卡輕觸手機背面，完成兌換確認。',
         tapNotifyHint: '拍卡後請點按上方通知完成確認',
-        noCardPin: '無卡在手，用 PIN 確認', srcNfc: '拍卡確認', srcDirect: '直接確認', srcPin: 'PIN 確認', srcRm: 'RM 調整',
+        noCardPin: '無卡在手，用 PIN 確認', tapCardConfirm: '拍卡確認', pinConfirmLabel: '用 PIN 確認', faceIdHint: '輕觸圖示以 Face ID 授權', backToAuth: '返回授權', srcNfc: '拍卡確認', srcDirect: '直接確認', srcPin: 'PIN 確認', srcRm: 'RM 調整',
         authTitle: '交易授權', authVerifying: '正在驗證身份', authEnterPin: '請輸入 PIN 確認', authPinWrong: 'PIN 不正確，請再試一次', faceIdRetry: '再試 Face ID',
         faceIdLogin: '用 Face ID 登入', enableFaceId: '啟用 Face ID', enableFaceIdHint: '之後可以用 Face ID 登入，PIN 仍然可用。', later: '稍後',
         faceIdEnabled: 'Face ID 已啟用', faceIdFailed: 'Face ID 驗證失敗，請用 PIN', faceIdConfirm: '用 Face ID 確認', srcFaceId: 'Face ID 確認',
@@ -238,7 +238,7 @@
         countAdded: ' (use added)', countRemoved: ' (use removed)',
         tapToConfirm: 'Tap Card to Confirm', tapHint: 'Tap your physical card on the back of your phone to confirm this redemption.',
         tapNotifyHint: 'After tapping your card, tap the notification above to confirm',
-        noCardPin: 'No card? Confirm with PIN', srcNfc: 'Card tap', srcDirect: 'Direct confirm', srcPin: 'PIN confirmation', srcRm: 'RM adjustment',
+        noCardPin: 'No card? Confirm with PIN', tapCardConfirm: 'Confirm by tapping card', pinConfirmLabel: 'Confirm with PIN', faceIdHint: 'Tap the icon to authorize with Face ID', backToAuth: 'Back to authorization', srcNfc: 'Card tap', srcDirect: 'Direct confirm', srcPin: 'PIN confirmation', srcRm: 'RM adjustment',
         authTitle: 'Transaction Authorization', authVerifying: 'Verifying identity', authEnterPin: 'Please enter PIN to confirm', authPinWrong: 'Incorrect PIN. Please try again', faceIdRetry: 'Try Face ID again',
         faceIdLogin: 'Sign in with Face ID', enableFaceId: 'Enable Face ID', enableFaceIdHint: 'Sign in with Face ID next time. Your PIN will still work.', later: 'Later',
         faceIdEnabled: 'Face ID enabled', faceIdFailed: 'Face ID failed. Please use your PIN', faceIdConfirm: 'Confirm with Face ID', srcFaceId: 'Face ID confirmation',
@@ -655,17 +655,21 @@
       return null;
     }
 
-    // 撳「確認兌換」後先進入拍卡畫面，唔即刻扣
-    function startTapConfirm(id) {
+    // 撳「確認兌換」後直接去授權畫面（Face ID 為主，似真銀行授權，繞開 NFC 通知限制），唔即刻扣。
+    // 拍卡降為授權畫面入面嘅次要選項。
+    function startAuthConfirm(id) {
       const p = state.privileges.find(x => x.id === id);
       const err = validateRedeem(p);
       if (err) { state.error = err; render(); return; }
       setPending({ id: 'pend-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8), privilegeId: id, ts: Date.now() });
       state.selectedPrivilege = p;
-      state.sheetStep = 'tap';
+      state.sheetStep = 'auth';
+      state.authEntered = '';
+      state.authError = false;
+      state.authFaceFailed = false;
       state.error = null;
-      render();
-      startPendingPoll();
+      if (hasClientPasskey()) tryAuthFace(true); // 喺確認掣 click gesture 鏈入面自動試掃面
+      else { state.authPhase = 'pin'; render(); }
     }
 
     function completeRedeem(id, source, pendingId) {
@@ -1068,6 +1072,17 @@
                   <div style="position:absolute;left:8%;right:8%;height:2px;background:#c5a572;box-shadow:0 0 12px #c5a572;top:12%;animation:scanMove 1.1s ease-in-out infinite alternate"></div>
                 </div>
                 <p class="text-sm text-[#a89f91] mt-7">${t('authVerifying')}</p>
+              ` : state.authPhase === 'faceReady' ? `
+                <button onclick="authFaceRetry()" class="flex flex-col items-center gap-3" style="touch-action:manipulation;-webkit-tap-highlight-color:transparent" aria-label="Face ID">
+                  <svg width="110" height="110" viewBox="0 0 100 100" fill="none" stroke="#c5a572" stroke-width="3" stroke-linecap="round">
+                    <path d="M14 34 V22 a8 8 0 0 1 8-8 h12"/><path d="M66 14 h12 a8 8 0 0 1 8 8 v12"/>
+                    <path d="M86 66 v12 a8 8 0 0 1-8 8 H66"/><path d="M34 86 H22 a8 8 0 0 1-8-8 V66"/>
+                    <path d="M36 40 v6"/><path d="M64 40 v6"/><path d="M50 42 v12 h-5"/>
+                    <path d="M38 68 q12 8 24 0"/>
+                  </svg>
+                  <span class="text-base text-[#c5a572] font-medium tracking-wide">${t('faceIdConfirm')}</span>
+                  <span class="text-xs text-[#a89f91]">${t('faceIdHint')}</span>
+                </button>
               ` : `
                 <p class="text-sm ${state.authError ? 'text-red-400' : 'text-[#a89f91]'} mb-5">${state.authError ? t('authPinWrong') : state.authFaceFailed ? t('faceIdFailed') : t('authEnterPin')}</p>
                 <div class="flex gap-4 mb-6" style="${state.authError ? 'animation:shake .35s' : ''}">
@@ -1090,6 +1105,10 @@
                 </button>` : ''}
               `}
               <button onclick="cancelAuth()" class="mt-6 px-10 py-3 rounded-xl border border-[#2a2a2a] text-sm text-[#a89f91]" style="touch-action:manipulation">${t('cancel')}</button>
+              <div class="mt-4 flex items-center gap-6">
+                ${state.authPhase !== 'pin' ? `<button onclick="authUsePin()" class="text-xs text-[#a89f91] underline underline-offset-4" style="touch-action:manipulation">${t('pinConfirmLabel')}</button>` : ''}
+                <button onclick="authTapCard()" class="text-xs text-[#a89f91] underline underline-offset-4" style="touch-action:manipulation">${t('tapCardConfirm')}</button>
+              </div>
               <p class="mt-6 text-[11px] tracking-[0.2em] text-[#5a5348]">NEL-001 · RM SUKI</p>
             </div>
           </div>
@@ -1125,7 +1144,7 @@
                 <span class="text-xs text-gold tracking-wide">${t('faceIdConfirm')}</span>
               </button>` : ''}
               <button onclick="cancelTap()" class="w-full py-3.5 rounded-xl border border-app text-sm text-app">${t('cancel')}</button>
-              <button onclick="pinConfirm()" class="w-full py-3 mt-2 text-xs text-muted underline underline-offset-4">${t('noCardPin')}</button>
+              <button onclick="pinConfirm()" class="w-full py-3 mt-2 text-xs text-muted underline underline-offset-4">${t('backToAuth')}</button>
             </div>
           </div>
         `;
@@ -1328,7 +1347,7 @@
       render();
     };
     window.doRedeem = () => {
-      if (state.selectedPrivilege) startTapConfirm(state.selectedPrivilege.id);
+      if (state.selectedPrivilege) startAuthConfirm(state.selectedPrivilege.id);
     };
     window.cancelTap = () => {
       clearPending();
@@ -1341,19 +1360,25 @@
     function hasClientPasskey() {
       return state.faceSupported && state.passkeys.some(pk => pk.role === 'client');
     }
-    async function tryAuthFace() {
+    async function tryAuthFace(auto) {
       state.authPhase = 'face';
       state.authFaceFailed = false;
       render();
       let found = null;
       try { found = await verifyPasskey(['client']); } catch (e) {}
-      if (state.sheetStep !== 'auth') return; // 用戶已取消
+      if (state.sheetStep !== 'auth') return; // 用戶已取消/轉咗去拍卡
       if (found) {
         const pending = getPending();
         if (pending) { completeRedeem(pending.privilegeId, 'faceid', pending.id); return; }
       }
-      state.authPhase = 'pin';
-      state.authFaceFailed = true;
+      if (auto) {
+        // 自動觸發被 Safari 拒絕或用戶取消：停喺授權畫面等撳圖示，唔出錯誤嚇人
+        state.authPhase = 'faceReady';
+        state.authFaceFailed = false;
+      } else {
+        state.authPhase = 'pin';
+        state.authFaceFailed = true;
+      }
       render();
     }
     window.authFaceRetry = () => {
@@ -1368,14 +1393,32 @@
       state.authError = false;
       state.authFaceFailed = false;
       state.error = null;
-      if (hasClientPasskey()) tryAuthFace();
+      if (hasClientPasskey()) tryAuthFace(false);
       else { state.authPhase = 'pin'; render(); }
     };
     window.cancelAuth = () => {
       state.authEntered = '';
       state.authError = false;
       state.authFaceFailed = false;
+      clearPending();
+      stopPendingPoll();
+      saveNow(); // 清雲端 pending，取消唔扣數
+      state.sheetStep = 'detail';
+      render();
+    };
+    window.authUsePin = () => {
+      if (state.sheetStep !== 'auth') return;
+      state.authPhase = 'pin';
+      state.authEntered = '';
+      state.authError = false;
+      render();
+    };
+    // 拍卡係次要選項：撳咗先去拍卡畫面（指引、雲端 pending、poll 成功保留）
+    window.authTapCard = () => {
+      if (state.sheetStep !== 'auth' || !getPending()) return;
+      state.authEntered = '';
       state.sheetStep = 'tap';
+      state.error = null;
       render();
       startPendingPoll();
     };
@@ -1390,7 +1433,7 @@
         const pending = getPending();
         state.authEntered = '';
         if (pending) completeRedeem(pending.privilegeId, 'pin', pending.id);
-        else { state.sheetStep = 'tap'; render(); }
+        else { state.sheetStep = 'detail'; render(); }
       } else {
         state.authError = true;
         render();
