@@ -1053,7 +1053,7 @@
       if (state.sheetStep === 'auth') {
         const keys = ['1','2','3','4','5','6','7','8','9','','0','\u232b'];
         return `
-          <div class="fixed inset-0 z-[60] fade-in" style="background:#0a0a0a;color:#f8f5f0;touch-action:manipulation">
+          <div class="fixed inset-0 z-[60]" style="background:#0a0a0a;color:#f8f5f0;touch-action:manipulation">
             <div class="h-full flex flex-col items-center justify-center px-6 max-w-lg mx-auto text-center overflow-y-auto" style="padding-top:max(20px,env(safe-area-inset-top));padding-bottom:calc(20px + env(safe-area-inset-bottom))">
               <img src="${LOGO_SRC}" alt="N" class="h-14 mb-3" />
               <p class="text-[10px] tracking-[0.25em] text-[#c5a572] mb-1">NELSON PRIVATE BANK</p>
@@ -1084,8 +1084,8 @@
                   <span class="text-xs text-[#a89f91]">${t('faceIdHint')}</span>
                 </button>
               ` : `
-                <p class="text-sm ${state.authError ? 'text-red-400' : 'text-[#a89f91]'} mb-5">${state.authError ? t('authPinWrong') : state.authFaceFailed ? t('faceIdFailed') : t('authEnterPin')}</p>
-                <div class="flex gap-4 mb-6" style="${state.authError ? 'animation:shake .35s' : ''}">
+                <p id="authPinMsg" class="text-sm ${state.authError ? 'text-red-400' : 'text-[#a89f91]'} mb-5">${state.authError ? t('authPinWrong') : state.authFaceFailed ? t('faceIdFailed') : t('authEnterPin')}</p>
+                <div id="authDots" class="flex gap-4 mb-6">
                   ${[0,1,2,3].map(i => `<span class="pinDot ${i < state.authEntered.length ? 'on' : ''}"></span>`).join('')}
                 </div>
                 <div class="grid grid-cols-3 gap-3">
@@ -1318,6 +1318,8 @@
       else if (state.page === 'rm') page = renderRM();
 
       root.innerHTML = page + (state.page !== 'settings' && state.page !== 'rm' ? BottomNav() : '') + (state.page === 'rm' ? '' : renderSheet()) + renderFaceInvite();
+      // sheet/授權 overlay 開啟期間鎖 body scroll，防底層捲動回彈
+      document.body.style.overflow = (state.selectedPrivilege && state.page !== 'rm') ? 'hidden' : '';
     }
 
     // ========== GLOBAL HANDLERS ==========
@@ -1422,12 +1424,23 @@
       render();
       startPendingPoll();
     };
+    // PIN 鍵只局部更新 dots/訊息，唔成頁 render，避免 overlay 重建閃出底層
+    function updateAuthDots() {
+      const dots = document.getElementById('authDots');
+      if (dots) [...dots.children].forEach((d, i) => d.classList.toggle('on', i < state.authEntered.length));
+      const msg = document.getElementById('authPinMsg');
+      if (msg) {
+        msg.textContent = state.authError ? t('authPinWrong') : state.authFaceFailed ? t('faceIdFailed') : t('authEnterPin');
+        msg.className = 'text-sm mb-5 ' + (state.authError ? 'text-red-400' : 'text-[#a89f91]');
+      }
+    }
     window.authKey = (k) => {
       if (state.sheetStep !== 'auth' || state.authPhase !== 'pin') return;
       if (k === '\u232b') state.authEntered = state.authEntered.slice(0, -1);
       else if (state.authEntered.length < 4) state.authEntered += k;
       state.authError = false;
-      if (state.authEntered.length < 4) { render(); return; }
+      updateAuthDots();
+      if (state.authEntered.length < 4) return;
       // 只接受客戶 PIN（RM PIN 喺呢度唔通過）
       if (window.__npbCheckClientPin && window.__npbCheckClientPin(state.authEntered)) {
         const pending = getPending();
@@ -1436,11 +1449,13 @@
         else { state.sheetStep = 'detail'; render(); }
       } else {
         state.authError = true;
-        render();
+        updateAuthDots();
+        const dots = document.getElementById('authDots');
+        if (dots) { dots.style.animation = 'none'; void dots.offsetWidth; dots.style.animation = 'shake .35s'; }
         setTimeout(() => {
           state.authEntered = '';
           state.authError = false;
-          if (state.sheetStep === 'auth') render();
+          if (state.sheetStep === 'auth') updateAuthDots();
         }, 450);
       }
     };
