@@ -82,6 +82,21 @@
     .nfc-arc.a2 { animation-delay: .15s; } .nfc-arc.a3 { animation-delay: .3s; } .nfc-arc.a4 { animation-delay: .45s; }
     .rm-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 14px; color: var(--text); outline: none; }
     .rm-input:focus { border-color: var(--gold); }
+    /* Annual Leave 月曆：跟主題變數，唔寫死黑底 */
+    .leave-sheet { background: var(--surface); color: var(--text); border-top: 1px solid var(--border); max-height: 92dvh; display: flex; flex-direction: column; }
+    .leave-scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; min-height: 0; }
+    .leave-footer { flex: none; background: var(--surface); border-top: 1px solid var(--border); padding: 12px 24px max(12px, env(safe-area-inset-bottom)); }
+    .leave-handle { background: var(--border); }
+    .leave-muted { color: var(--muted); }
+    .leave-gold { color: var(--gold); }
+    .leave-nav-btn { border: 1px solid var(--border); color: var(--gold); background: transparent; touch-action: manipulation; }
+    .leave-nav-btn:disabled { opacity: .25; }
+    .leave-day { min-height: 46px; touch-action: manipulation; color: var(--text); background: transparent; }
+    .leave-day.is-range { background: rgba(197,165,114,.30); color: var(--text); }
+    .leave-day.is-end { background: var(--gold); color: #0a0a0a; font-weight: 600; }
+    .leave-day.is-disabled { color: var(--muted); opacity: .45; }
+    .leave-day .leave-booked-tag { font-size: 9px; color: var(--gold); line-height: 1; }
+    .leave-summary { background: var(--surface2); border: 1px solid var(--border); }
   </style>
 </head>
 <body class="bg-app text-app">
@@ -779,6 +794,73 @@
       if (days > p.remaining) return t('insufficientLeave');
       return null;
     }
+    // 月曆局部更新：揀日/切月份只換格同摘要，唔重建成個彈層，唔重播入場動畫（防閃）
+    function leaveMonthInfo() {
+      const now = new Date();
+      const monthKey = state.leaveMonth || (now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'));
+      const mp = monthKey.split('-').map(Number);
+      const year = mp[0], month = mp[1] - 1;
+      const first = new Date(year, month, 1);
+      return {
+        monthKey, year, month,
+        startOffset: first.getDay(),
+        daysInMonth: new Date(year, month + 1, 0).getDate(),
+        label: state.language === 'zh-HK' ? year + '年' + (month + 1) + '月' : first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
+        canPrev: monthKey > (now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'))
+      };
+    }
+    function leaveCellsHTML() {
+      const info = leaveMonthInfo();
+      const booked = bookedLeaveDates();
+      const today = todayKey();
+      let cells = '';
+      for (let i = 0; i < info.startOffset; i++) cells += '<span></span>';
+      for (let d = 1; d <= info.daysInMonth; d++) {
+        const key = info.year + '-' + String(info.month + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+        const isBooked = booked.has(key);
+        const inRange = state.leaveFrom && state.leaveTo && key >= state.leaveFrom && key <= state.leaveTo;
+        const isEnd = key === state.leaveFrom || key === state.leaveTo;
+        const disabled = key < today || isBooked;
+        const cls = 'leave-day relative flex flex-col items-center justify-center rounded-xl' + (isEnd ? ' is-end' : inRange ? ' is-range' : disabled ? ' is-disabled' : '');
+        cells += `<button ${disabled ? 'disabled' : `onclick="leavePick('${key}')"`} class="${cls}" aria-label="${key}${isBooked ? ' ' + t('leaveBooked') : ''}"><span class="text-sm">${d}</span>${isBooked ? `<span class="leave-booked-tag">${t('leaveBooked')}</span>` : ''}</button>`;
+      }
+      return cells;
+    }
+    function leaveSummaryHTML(p) {
+      const selDays = (state.leaveFrom && state.leaveTo) ? leaveDaysBetween(state.leaveFrom, state.leaveTo) : 0;
+      return `
+        <div class="flex justify-between text-sm"><span class="leave-muted">${t('leaveFrom')}</span><span>${formatLeaveDate(state.leaveFrom)}</span></div>
+        <div class="flex justify-between text-sm"><span class="leave-muted">${t('leaveTo')}</span><span>${formatLeaveDate(state.leaveTo)}</span></div>
+        <div class="flex justify-between text-sm"><span class="leave-muted">${t('leaveTotal')}</span><span class="leave-gold">${selDays ? selDays + ' ' + t('leaveDayUnit') : '—'}</span></div>
+        <div class="flex justify-between text-sm"><span class="leave-muted">${t('leaveDeduct')}</span><span>${selDays ? '−' + selDays + ' ' + t('leaveDayUnit') : '—'}</span></div>
+        <div class="flex justify-between text-sm font-medium"><span class="leave-muted">${t('leaveAfter')}</span><span class="leave-gold">${selDays ? (p.remaining - selDays) + ' ' + t('leaveDayUnit') : p.remaining + ' ' + t('leaveDayUnit')}</span></div>`;
+    }
+    function leaveErrorHTML(p) {
+      const selDays = (state.leaveFrom && state.leaveTo) ? leaveDaysBetween(state.leaveFrom, state.leaveTo) : 0;
+      const leaveErr = selDays ? validateLeave(p, state.leaveFrom, state.leaveTo) : null;
+      let html = '';
+      if (leaveErr) html += `<p class="text-center text-sm text-red-400 mb-4">${leaveErr}</p>`;
+      if (state.error && state.error !== leaveErr) html += `<p class="text-center text-sm text-red-400 mb-4">${state.error}</p>`;
+      return { html, leaveErr, selDays };
+    }
+    function updateLeaveSheet() {
+      const p = state.selectedPrivilege;
+      const grid = document.getElementById('leaveGrid');
+      if (!p || !grid) { render(); return; }
+      const info = leaveMonthInfo();
+      grid.innerHTML = leaveCellsHTML();
+      const label = document.getElementById('leaveMonthLabel');
+      if (label) label.textContent = info.label;
+      const prev = document.getElementById('leavePrevBtn');
+      if (prev) prev.disabled = !info.canPrev;
+      const summary = document.getElementById('leaveSummary');
+      if (summary) summary.innerHTML = leaveSummaryHTML(p);
+      const err = leaveErrorHTML(p);
+      const errBox = document.getElementById('leaveError');
+      if (errBox) errBox.innerHTML = err.html;
+      const submit = document.getElementById('leaveSubmitBtn');
+      if (submit) { submit.disabled = !err.selDays || !!err.leaveErr; submit.style.opacity = submit.disabled ? '.4' : '1'; }
+    }
     function pendingLeave() {
       const pend = state.pendingRedemption;
       return (pend && pend.leaveFrom && pend.leaveTo) ? pend : null;
@@ -1302,64 +1384,32 @@
 
 
       if (state.sheetStep === 'leave') {
-        const now = new Date();
-        const monthKey = state.leaveMonth || (now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'));
-        const mp = monthKey.split('-').map(Number);
-        const year = mp[0], month = mp[1] - 1;
-        const first = new Date(year, month, 1);
-        const startOffset = first.getDay();
-        const daysInMonth = new Date(year, month + 1, 0).getDate();
-        const booked = bookedLeaveDates();
-        const today = todayKey();
-        const selDays = (state.leaveFrom && state.leaveTo) ? leaveDaysBetween(state.leaveFrom, state.leaveTo) : 0;
-        const leaveErr = selDays ? validateLeave(p, state.leaveFrom, state.leaveTo) : null;
-        const monthLabel = state.language === 'zh-HK'
-          ? year + '年' + (month + 1) + '月'
-          : first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-        const canPrev = monthKey > (now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'));
-        let cells = '';
-        for (let i = 0; i < startOffset; i++) cells += '<span></span>';
-        for (let d = 1; d <= daysInMonth; d++) {
-          const key = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
-          const isPast = key < today;
-          const isBooked = booked.has(key);
-          const inRange = state.leaveFrom && state.leaveTo && key >= state.leaveFrom && key <= state.leaveTo;
-          const isEnd = key === state.leaveFrom || key === state.leaveTo;
-          const disabled = isPast || isBooked;
-          const style = isEnd
-            ? 'background:#c5a572;color:#0a0a0a;font-weight:600'
-            : inRange ? 'background:rgba(197,165,114,.28);color:#f8f5f0'
-            : disabled ? 'color:#5a5348;opacity:.45'
-            : 'color:#f8f5f0';
-          cells += `<button ${disabled ? 'disabled' : `onclick="leavePick('${key}')"`} class="relative flex flex-col items-center justify-center rounded-xl" style="min-height:46px;touch-action:manipulation;${style}" aria-label="${key}${isBooked ? ' ' + t('leaveBooked') : ''}"><span class="text-sm">${d}</span>${isBooked ? `<span style="font-size:9px;color:#c5a572;line-height:1">${t('leaveBooked')}</span>` : ''}</button>`;
-        }
+        const info = leaveMonthInfo();
+        const err = leaveErrorHTML(p);
         return `
           <div class="fixed inset-0 z-50 flex items-end justify-center fade-in">
-            <div class="absolute inset-0 bg-black/70" onclick="cancelLeave()"></div>
-            <div class="relative w-full max-w-lg rounded-t-3xl p-6 pb-safe sheet-enter" style="background:#0a0a0a;color:#f8f5f0;border-top:1px solid rgba(197,165,114,.35);max-height:92vh;overflow-y-auto">
-              <div class="w-10 h-1 rounded-full mx-auto mb-5" style="background:#2a2a2a"></div>
-              <h2 class="text-xl font-medium mb-1 text-center">${t('leaveTitle')}</h2>
-              <p class="text-xs text-center mb-5" style="color:#a89f91">${t('leaveHint')} · ${t('remaining')} ${p.remaining} ${t('leaveDayUnit')}</p>
-              <div class="flex items-center justify-between mb-3">
-                <button onclick="leaveNavMonth(-1)" ${canPrev ? '' : 'disabled style="opacity:.25"'} class="px-4 py-2 rounded-xl text-lg" style="border:1px solid #2a2a2a;color:#c5a572;touch-action:manipulation" aria-label="Previous month">‹</button>
-                <p class="text-base font-medium" style="color:#c5a572">${monthLabel}</p>
-                <button onclick="leaveNavMonth(1)" class="px-4 py-2 rounded-xl text-lg" style="border:1px solid #2a2a2a;color:#c5a572;touch-action:manipulation" aria-label="Next month">›</button>
+            <div class="absolute inset-0 bg-black/60" onclick="cancelLeave()"></div>
+            <div class="leave-sheet relative w-full max-w-lg rounded-t-3xl sheet-enter">
+              <div class="leave-scroll px-6 pt-6">
+                <div class="leave-handle w-10 h-1 rounded-full mx-auto mb-5"></div>
+                <h2 class="text-xl font-medium mb-1 text-center">${t('leaveTitle')}</h2>
+                <p class="leave-muted text-xs text-center mb-5">${t('leaveHint')} · ${t('remaining')} ${p.remaining} ${t('leaveDayUnit')}</p>
+                <div class="flex items-center justify-between mb-3">
+                  <button id="leavePrevBtn" onclick="leaveNavMonth(-1)" ${info.canPrev ? '' : 'disabled'} class="leave-nav-btn px-4 py-2 rounded-xl text-lg" aria-label="Previous month">‹</button>
+                  <p id="leaveMonthLabel" class="leave-gold text-base font-medium">${info.label}</p>
+                  <button onclick="leaveNavMonth(1)" class="leave-nav-btn px-4 py-2 rounded-xl text-lg" aria-label="Next month">›</button>
+                </div>
+                <div class="grid grid-cols-7 gap-1 mb-1">
+                  ${t('leaveWeekdays').split('').map(w => `<span class="leave-muted text-center text-[11px] py-1">${w}</span>`).join('')}
+                </div>
+                <div id="leaveGrid" class="grid grid-cols-7 gap-1 mb-5">${leaveCellsHTML()}</div>
+                <div id="leaveSummary" class="leave-summary rounded-2xl p-4 mb-4 space-y-2">${leaveSummaryHTML(p)}</div>
+                <div id="leaveError">${err.html}</div>
               </div>
-              <div class="grid grid-cols-7 gap-1 mb-1">
-                ${t('leaveWeekdays').split('').map(w => `<span class="text-center text-[11px] py-1" style="color:#a89f91">${w}</span>`).join('')}
+              <div class="leave-footer">
+                <button id="leaveSubmitBtn" onclick="submitLeave()" ${(!err.selDays || err.leaveErr) ? 'disabled style="opacity:.4"' : ''} class="w-full py-3.5 rounded-xl bg-gold text-[#0a0a0a] font-medium" style="touch-action:manipulation">${t('leaveSubmit')}</button>
+                <button onclick="cancelLeave()" class="leave-muted w-full py-3 mt-1 text-sm" style="touch-action:manipulation">${t('cancel')}</button>
               </div>
-              <div class="grid grid-cols-7 gap-1 mb-5">${cells}</div>
-              <div class="rounded-2xl p-4 mb-4 space-y-2" style="background:#141414;border:1px solid #2a2a2a">
-                <div class="flex justify-between text-sm"><span style="color:#a89f91">${t('leaveFrom')}</span><span>${formatLeaveDate(state.leaveFrom)}</span></div>
-                <div class="flex justify-between text-sm"><span style="color:#a89f91">${t('leaveTo')}</span><span>${formatLeaveDate(state.leaveTo)}</span></div>
-                <div class="flex justify-between text-sm"><span style="color:#a89f91">${t('leaveTotal')}</span><span style="color:#c5a572">${selDays ? selDays + ' ' + t('leaveDayUnit') : '—'}</span></div>
-                <div class="flex justify-between text-sm"><span style="color:#a89f91">${t('leaveDeduct')}</span><span>${selDays ? '−' + selDays + ' ' + t('leaveDayUnit') : '—'}</span></div>
-                <div class="flex justify-between text-sm font-medium"><span style="color:#a89f91">${t('leaveAfter')}</span><span style="color:#c5a572">${selDays ? (p.remaining - selDays) + ' ' + t('leaveDayUnit') : p.remaining + ' ' + t('leaveDayUnit')}</span></div>
-              </div>
-              ${leaveErr ? `<p class="text-center text-sm text-red-400 mb-4">${leaveErr}</p>` : ''}
-              ${state.error && state.error !== leaveErr ? `<p class="text-center text-sm text-red-400 mb-4">${state.error}</p>` : ''}
-              <button onclick="submitLeave()" ${(!selDays || leaveErr) ? 'disabled style="opacity:.4"' : ''} class="w-full py-3.5 rounded-xl bg-gold text-[#0a0a0a] font-medium" style="touch-action:manipulation">${t('leaveSubmit')}</button>
-              <button onclick="cancelLeave()" class="w-full py-3 mt-2 text-sm" style="color:#a89f91;touch-action:manipulation">${t('cancel')}</button>
             </div>
           </div>
         `;
@@ -1591,20 +1641,20 @@
       const minKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
       const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
       if (key < minKey) return;
-      state.leaveMonth = key; render();
+      state.leaveMonth = key; updateLeaveSheet();
     };
     window.leavePick = (key) => {
       if (key < todayKey() || bookedLeaveDates().has(key)) return;
       if (!state.leaveFrom || (state.leaveFrom && state.leaveTo)) { state.leaveFrom = key; state.leaveTo = null; }
       else if (key < state.leaveFrom) { state.leaveFrom = key; }
       else { state.leaveTo = key; }
-      state.error = null; render();
+      state.error = null; updateLeaveSheet();
     };
     window.submitLeave = () => {
       const p = state.selectedPrivilege;
       if (!p || !isLeave(p)) return;
       const err = validateLeave(p, state.leaveFrom, state.leaveTo);
-      if (err) { state.error = err; render(); return; }
+      if (err) { state.error = err; updateLeaveSheet(); return; }
       startAuthConfirm(p.id, { from: state.leaveFrom, to: state.leaveTo });
     };
     window.cancelLeave = () => {
