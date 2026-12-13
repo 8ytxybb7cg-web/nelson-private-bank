@@ -196,7 +196,8 @@
         resetConfirm: '重置全部資料？額度、權益同紀錄會還原到最初狀態。', fillName: '請填權益名稱',
         countAdded: '（加次數）', countRemoved: '（減次數）',
         tapToConfirm: '請拍卡確認', tapHint: '將實體卡輕觸手機背面，完成兌換確認。',
-        noCardDirect: '無卡在手，直接確認', srcNfc: '拍卡確認', srcDirect: '直接確認', srcRm: 'RM 調整',
+        noCardPin: '無卡在手，用 PIN 確認', srcNfc: '拍卡確認', srcDirect: '直接確認', srcPin: 'PIN 確認', srcRm: 'RM 調整',
+        authTitle: '交易授權', authVerifying: '正在驗證身份', authNotRecognized: '未能辨認，請輸入 PIN', authPinWrong: 'PIN 不正確，請再試一次',
         greeting: { morning: '早安', afternoon: '午安', evening: '晚安', night: '晚安' }
       },
       en: {
@@ -232,7 +233,8 @@
         resetConfirm: 'Reset all data? Balance, privileges and records will return to the initial state.', fillName: 'Please enter a privilege name',
         countAdded: ' (use added)', countRemoved: ' (use removed)',
         tapToConfirm: 'Tap Card to Confirm', tapHint: 'Tap your physical card on the back of your phone to confirm this redemption.',
-        noCardDirect: 'No card handy — confirm directly', srcNfc: 'Card tap', srcDirect: 'Direct confirm', srcRm: 'RM adjustment',
+        noCardPin: 'No card? Confirm with PIN', srcNfc: 'Card tap', srcDirect: 'Direct confirm', srcPin: 'PIN confirmation', srcRm: 'RM adjustment',
+        authTitle: 'Transaction Authorization', authVerifying: 'Verifying identity', authNotRecognized: 'Not recognized. Please enter PIN', authPinWrong: 'Incorrect PIN. Please try again',
         greeting: { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', night: 'Good night' }
       }
     };
@@ -282,7 +284,10 @@
       page: 'home',
       filter: 'all',
       selectedPrivilege: null,
-      sheetStep: 'detail', // detail | confirm | tap | success
+      sheetStep: 'detail', // detail | confirm | tap | auth | success
+      authPhase: 'face', // face | pin
+      authEntered: '',
+      authError: false,
       error: null,
       lastSource: null,
       cloudStatus: 'local' // local | synced | offline
@@ -381,6 +386,7 @@
     function sourceLabel(tx) {
       if (tx.source === 'nfc') return t('srcNfc');
       if (tx.source === 'direct') return t('srcDirect');
+      if (tx.source === 'pin') return t('srcPin');
       if (tx.source === 'rm') return t('srcRm');
       return tx.type === 'credit' ? t('credit') : t('redemption');
     }
@@ -759,9 +765,49 @@
               </div>
               <h2 class="text-xl font-medium text-app mb-2">${t('privilegeRedeemed')}</h2>
               <p class="text-sm text-muted mb-1">${t('requestRecorded')}</p>
-              <p class="text-xs text-muted mb-1">${state.lastSource === 'nfc' ? t('srcNfc') : state.lastSource === 'direct' ? t('srcDirect') : ''}</p>
+              <p class="text-xs text-muted mb-1">${state.lastSource === 'nfc' ? t('srcNfc') : state.lastSource === 'pin' ? t('srcPin') : state.lastSource === 'direct' ? t('srcDirect') : ''}</p>
               <p class="text-xs text-gold mb-8">${t('fromSuki')}</p>
               <button onclick="closeSheet()" class="w-full py-3.5 rounded-xl bg-gold text-[#0a0a0a] font-medium">${t('close')}</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.sheetStep === 'auth') {
+        const keys = ['1','2','3','4','5','6','7','8','9','','0','\u232b'];
+        return `
+          <div class="fixed inset-0 z-[60] fade-in" style="background:#0a0a0a;color:#f8f5f0;touch-action:manipulation">
+            <div class="h-full flex flex-col items-center justify-center px-6 py-10 max-w-lg mx-auto text-center">
+              <img src="${LOGO_SRC}" alt="N" class="h-14 mb-3" />
+              <p class="text-[10px] tracking-[0.25em] text-[#c5a572] mb-1">NELSON PRIVATE BANK</p>
+              <p class="text-[10px] tracking-[0.2em] text-[#a89f91] mb-8">PRIVATE BANKING FOR ONE</p>
+              <h2 class="text-lg font-medium mb-2">${t('authTitle')}</h2>
+              <p class="text-sm text-[#c5a572] font-medium mb-1">${loc(p.title)}</p>
+              <p class="text-sm text-[#a89f91] mb-10">${p.type === 'monetary' ? '−' + formatHKD(p.value) : t('remaining') + ' ' + p.remaining + ' → ' + (p.remaining - 1)}</p>
+              ${state.authPhase === 'face' ? `
+                <div style="position:relative;width:110px;height:110px">
+                  <svg viewBox="0 0 100 100" fill="none" stroke="#c5a572" stroke-width="3" stroke-linecap="round" style="width:100%;height:100%">
+                    <path d="M14 34 V22 a8 8 0 0 1 8-8 h12"/><path d="M66 14 h12 a8 8 0 0 1 8 8 v12"/>
+                    <path d="M86 66 v12 a8 8 0 0 1-8 8 H66"/><path d="M34 86 H22 a8 8 0 0 1-8-8 V66"/>
+                    <path d="M36 40 v6"/><path d="M64 40 v6"/><path d="M50 42 v12 h-5"/>
+                    <path d="M38 68 q12 8 24 0"/>
+                  </svg>
+                  <div style="position:absolute;left:8%;right:8%;height:2px;background:#c5a572;box-shadow:0 0 12px #c5a572;top:12%;animation:scanMove 1.1s ease-in-out infinite alternate"></div>
+                </div>
+                <p class="text-sm text-[#a89f91] mt-7">${t('authVerifying')}</p>
+              ` : `
+                <p class="text-sm ${state.authError ? 'text-red-400' : 'text-[#a89f91]'} mb-7">${state.authError ? t('authPinWrong') : t('authNotRecognized')}</p>
+                <div class="flex gap-4 mb-9" style="${state.authError ? 'animation:shake .35s' : ''}">
+                  ${[0,1,2,3].map(i => `<span class="pinDot ${i < state.authEntered.length ? 'on' : ''}"></span>`).join('')}
+                </div>
+                <div class="grid grid-cols-3 gap-4">
+                  ${keys.map(k => k
+                    ? `<button class="pinKey" style="touch-action:manipulation" onclick="authKey('${k}')">${k}</button>`
+                    : '<span style="width:72px;height:72px"></span>').join('')}
+                </div>
+              `}
+              <button onclick="cancelAuth()" class="mt-10 px-10 py-3 rounded-xl border border-[#2a2a2a] text-sm text-[#a89f91]" style="touch-action:manipulation">${t('cancel')}</button>
+              <p class="absolute bottom-8 text-[11px] tracking-[0.2em] text-[#5a5348]">NEL-001 · RM SUKI</p>
             </div>
           </div>
         `;
@@ -784,7 +830,7 @@
               <p class="text-sm text-muted mb-2">${p.type === 'monetary' ? '−' + formatHKD(p.value) : t('remaining') + ' ' + p.remaining + ' → ' + (p.remaining - 1)}</p>
               <p class="text-xs text-muted mb-8">${t('tapHint')}</p>
               <button onclick="cancelTap()" class="w-full py-3.5 rounded-xl border border-app text-sm text-app">${t('cancel')}</button>
-              <button onclick="directConfirm()" class="w-full py-3 mt-2 text-xs text-muted underline underline-offset-4">${t('noCardDirect')}</button>
+              <button onclick="pinConfirm()" class="w-full py-3 mt-2 text-xs text-muted underline underline-offset-4">${t('noCardPin')}</button>
             </div>
           </div>
         `;
@@ -976,9 +1022,51 @@
       state.sheetStep = 'detail';
       render();
     };
-    window.directConfirm = () => {
-      const pending = getPending();
-      if (pending) completeRedeem(pending.privilegeId, 'direct');
+    // 無卡在手：先 Face ID 動畫，再入客戶 PIN 授權先扣數
+    let authTimer = null;
+    window.pinConfirm = () => {
+      if (!getPending()) return;
+      state.sheetStep = 'auth';
+      state.authPhase = 'face';
+      state.authEntered = '';
+      state.authError = false;
+      state.error = null;
+      render();
+      clearTimeout(authTimer);
+      authTimer = setTimeout(() => {
+        if (state.sheetStep !== 'auth') return;
+        state.authPhase = 'pin';
+        render();
+      }, 1500);
+    };
+    window.cancelAuth = () => {
+      clearTimeout(authTimer);
+      state.authEntered = '';
+      state.authError = false;
+      state.sheetStep = 'tap';
+      render();
+    };
+    window.authKey = (k) => {
+      if (state.sheetStep !== 'auth' || state.authPhase !== 'pin') return;
+      if (k === '\u232b') state.authEntered = state.authEntered.slice(0, -1);
+      else if (state.authEntered.length < 4) state.authEntered += k;
+      state.authError = false;
+      if (state.authEntered.length < 4) { render(); return; }
+      // 只接受客戶 PIN（RM PIN 喺呢度唔通過）
+      if (window.__npbCheckClientPin && window.__npbCheckClientPin(state.authEntered)) {
+        const pending = getPending();
+        state.authEntered = '';
+        if (pending) completeRedeem(pending.privilegeId, 'pin');
+        else { state.sheetStep = 'tap'; render(); }
+      } else {
+        state.authError = true;
+        render();
+        setTimeout(() => {
+          state.authEntered = '';
+          state.authError = false;
+          if (state.sheetStep === 'auth') render();
+        }, 450);
+      }
     };
     // 登入閘分流：同一登入頁入 RM PIN 直接入後台（畫面唔作任何提示）
     window.__npbGatePin = (v) => (v === RM_PIN ? 'rm' : null);
@@ -1114,12 +1202,14 @@
   <script>
     (function(){
       var gate=document.getElementById('loginGate');
+      var PIN='1444';
+      window.__npbCheckClientPin=function(v){return v===PIN;};
       var params=new URLSearchParams(location.search);
       if(params.get('rm')==='1'){gate.remove();return;}
       var fromNfc=params.get('from')==='nfc';
       var authed=sessionStorage.getItem('npbAuthed')==='1';
       if(authed && !fromNfc){gate.remove();return;}
-      var PIN='1444', entered='';
+      var entered='';
       var lang='zh-HK';
       try{var saved=JSON.parse(localStorage.getItem('nelson-private-bank-v1')||'{}'); if(saved.language) lang=saved.language;}catch(e){}
       var GT=lang==='en'?{verifying:'Verifying identity',notRecognized:'Not recognized. Please enter PIN',welcome:'Welcome back, Nelson',enterPin:'Please enter PIN',success:'Verified',wrong:'Incorrect PIN. Please try again',cardVerified:'Card Verified · NEL-001'}
