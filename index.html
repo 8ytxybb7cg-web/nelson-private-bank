@@ -50,6 +50,7 @@
       min-height: 100dvh;
       -webkit-font-smoothing: antialiased;
       overscroll-behavior: none;
+      touch-action: manipulation;
     }
     .bg-app { background: var(--bg); }
     .bg-surface { background: var(--surface); }
@@ -328,6 +329,7 @@
       render();
     }
 
+    const LOGO_SRC = document.querySelector('link[rel="icon"]').href;
     // ========== RENDER ==========
     function DigitalCard() {
       return `
@@ -406,6 +408,13 @@
           ${Header()}
           <div class="px-5 space-y-5">
             <div>
+              <div class="flex items-center gap-3 mb-4">
+                <img src="${LOGO_SRC}" alt="N" class="h-9" />
+                <div>
+                  <p class="text-[11px] tracking-[0.3em] text-gold uppercase">Nelson Private Bank</p>
+                  <p class="text-[9px] tracking-[0.25em] text-muted uppercase mt-0.5">Private Banking for One</p>
+                </div>
+              </div>
               <p class="text-sm text-muted tracking-wide mb-1">${getGreeting()}, ${CLIENT.name}</p>
               <p class="text-xs text-gold tracking-widest uppercase">${t('privateClient')} · ${CLIENT.clientNo}</p>
             </div>
@@ -761,7 +770,7 @@
     @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
     .pinDot{width:13px;height:13px;border-radius:50%;border:1.5px solid #c5a572;display:block;transition:background .15s}
     .pinDot.on{background:#c5a572}
-    .pinKey{width:72px;height:72px;border-radius:50%;border:1px solid #2a2a2a;background:#141414;color:#f8f5f0;font-size:26px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    .pinKey{touch-action:manipulation;user-select:none;-webkit-user-select:none;width:72px;height:72px;border-radius:50%;border:1px solid #2a2a2a;background:#141414;color:#f8f5f0;font-size:26px;cursor:pointer;-webkit-tap-highlight-color:transparent}
     .pinKey:active{background:#c5a572;color:#0a0a0a}
   </style>
   <script>
