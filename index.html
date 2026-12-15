@@ -243,7 +243,7 @@
         insufficientLeave: '假期餘額不足', leaveOverlap: '所選日子同已申請假期重疊', leavePast: '唔可以揀過去嘅日子',
         leaveSelectDates: '請揀日子', leaveSubmit: '提交申請', leaveWeekdays: '日一二三四五六', creditedOn: '入數日期',
         frequent: '經常兌換', editShortcuts: '編輯', done: '完成', shortcutHint: '揀最多 3 項，首頁由左至右顯示', moveLeft: '向左移', moveRight: '向右移', shortcutSelected: '已揀（1 → 3 由左至右）', shortcutAvailable: '未揀，撳一下加入', shortcutSwapHint: '撳一格，再撳另一格，兩格交換位置', shortcutRemove: '移除', shortcutAdd: '加入', shortcutFull: '已揀滿 3 項，先移除一項先可以再加', shortcutEmpty: '未揀任何權益', saveShortcuts: '儲存', manageShortcuts: '管理經常兌換', shortcutCount: '已選 3 項中的 {n} 項', shortcutTapHint: '按點擊次序由左到右顯示', shortcutAddUpTo: '添加最多 3 個經常兌換', addFunction: '添加',
-        showBalance: '顯示餘額', hideBalance: '隱藏餘額', balanceBreakdown: '額度明細', poolBalance: '專屬額度池', perUse: '每次',
+        showBalance: '顯示餘額', hideBalance: '隱藏餘額', showAmount: '顯示金額', hideAmount: '隱藏金額', balanceBreakdown: '額度明細', poolBalance: '專屬額度池', perUse: '每次',
         catRest: '休息', catLife: '生活', catTravel: '旅行', category: '分類',
         birthdayCard: '生日禮遇卡', birthdayCardText: '生日專屬額度，入數後慢慢用。', rmSpecialCard: 'RM 特別禮遇', rmSpecialDefault: 'Suki 為你準備嘅特別禮遇，隨時兌換你鍾意嘅權益。',
         cardInfo: '卡片資訊', cardHolder: '持卡人', validity: '有效期', forever: 'FOREVER', nfcStatus: 'NFC', nfcEnabled: '已啟用', openedOn: '開卡／入數日期', cardSkins: '卡面設計', skinBlack: '黑金', skinChampagne: '香檳金', skinGreen: '深綠', skinDog: '愛犬典藏',
@@ -297,7 +297,7 @@
         insufficientLeave: 'Insufficient leave balance', leaveOverlap: 'Selected dates overlap approved leave', leavePast: 'Past dates cannot be selected',
         leaveSelectDates: 'Please select dates', leaveSubmit: 'Submit application', leaveWeekdays: 'SMTWTFS', creditedOn: 'Credited on',
         frequent: 'Frequent Redemption', editShortcuts: 'Edit', done: 'Done', shortcutHint: 'Choose up to 3, shown left to right on Home', moveLeft: 'Move left', moveRight: 'Move right', shortcutSelected: 'Selected (1 → 3, left to right)', shortcutAvailable: 'Not selected — tap to add', shortcutSwapHint: 'Tap one slot, then another, to swap their places', shortcutRemove: 'Remove', shortcutAdd: 'Add', shortcutFull: 'All 3 are selected — remove one first', shortcutEmpty: 'No privileges selected yet', saveShortcuts: 'Save', manageShortcuts: 'Manage Frequent Redemption', shortcutCount: '{n} of 3 selected', shortcutTapHint: 'Shown left to right in the order you tap', shortcutAddUpTo: 'Add up to 3 frequent redemption shortcuts', addFunction: 'Add',
-        showBalance: 'Show balance', hideBalance: 'Hide balance', balanceBreakdown: 'Balance breakdown', poolBalance: 'Privilege pool', perUse: 'per use',
+        showBalance: 'Show balance', hideBalance: 'Hide balance', showAmount: 'Show amount', hideAmount: 'Hide amount', balanceBreakdown: 'Balance breakdown', poolBalance: 'Privilege pool', perUse: 'per use',
         catRest: 'Rest', catLife: 'Life', catTravel: 'Travel', category: 'Category',
         birthdayCard: 'Birthday Privilege Card', birthdayCardText: 'Your birthday privilege pool, ready to enjoy at your pace.', rmSpecialCard: 'RM Special Privilege', rmSpecialDefault: 'A special privilege prepared by Suki. Redeem the benefits you love, any time.',
         cardInfo: 'Card Information', cardHolder: 'Card Holder', validity: 'Validity', forever: 'FOREVER', nfcStatus: 'NFC', nfcEnabled: 'Enabled', openedOn: 'Opened / credited on', cardSkins: 'Card Design', skinBlack: 'Black Gold', skinChampagne: 'Champagne', skinGreen: 'Deep Green', skinDog: 'Beloved Companion',
@@ -1076,6 +1076,10 @@
       `;
     }
 
+    function amountEyeButton() {
+      const colour = state.cardSkin==='dog' ? '#5a4632' : (state.cardSkin==='champagne' ? '#f3e2c2' : '#c5a572');
+      return `<button type="button" onclick="event.stopPropagation();toggleBalanceHidden()" onpointerdown="event.stopPropagation()" ontouchstart="event.stopPropagation()" class="shrink-0 inline-flex items-center justify-center rounded-full" style="width:40px;height:40px;margin:-8px -6px -8px 2px;color:${colour};touch-action:manipulation" aria-label="${state.balanceHidden ? t('showAmount') : t('hideAmount')}" aria-pressed="${state.balanceHidden}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${state.balanceHidden ? '<path d="M4 4l16 16"/>' : ''}</svg></button>`;
+    }
     function CardCarousel() {
       const special = loc(state.rmSpecial || {}) || t('rmSpecialDefault');
       const mini = (variant, title, body, extra) => `
@@ -1087,7 +1091,7 @@
         </div>`;
       return `<div>
         <div id="cardCarousel" class="card-carousel" onscroll="cardScroll(this)">${DigitalCard()}
-          ${mini('birthday', t('birthdayCard'), t('birthdayCardText'), `<p class="text-xl balance ${dogCls('text-[#26282c]','text-[#f8f5f0]')} mt-2">${state.balanceHidden ? 'HK$ ••••' : formatHKD(state.availablePrivilege)}</p><p class="text-xs ${dogCls('text-[#7d6234]','text-[#c5a572]')} mt-1">${creditedOnText()}</p>`)}
+          ${mini('birthday', t('birthdayCard'), t('birthdayCardText'), `<div class="flex items-center mt-2"><p class="text-xl balance ${dogCls('text-[#26282c]','text-[#f8f5f0]')}">${state.balanceHidden ? 'HK$ ••••' : formatHKD(state.availablePrivilege)}</p>${amountEyeButton()}</div><p class="text-xs ${dogCls('text-[#7d6234]','text-[#c5a572]')} mt-1">${creditedOnText()}</p>`)}
           ${mini('rm', t('rmSpecialCard'), special, `<p class="text-xs ${dogCls('text-[#7d6234]','text-[#c5a572]')} mt-2">${t('relationshipManager')} · ${CLIENT.relationshipManager}</p>`)}
         </div>
         <div class="card-dots flex justify-center items-center gap-2 mt-1">${[0,1,2].map(i=>`<button aria-label="Card ${i+1}" onclick="scrollCard(this,${i})" class="card-dot ${i===0?'active':''}"></button>`).join('')}</div>
