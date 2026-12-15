@@ -103,8 +103,9 @@
     .card-carousel { padding:2px 4% 8px; }
     .card-dot { width:8px; height:8px; border-radius:99px; background:var(--border); transition:all .25s; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     .card-dot.active { width:22px; background:#c5a572; }
-    .shortcut-slot { touch-action:manipulation; -webkit-tap-highlight-color:transparent; transition:border-color .2s, background .2s; }
-    .shortcut-slot.picked { border-color:#c5a572 !important; background:rgba(197,165,114,.14); }
+    .bank-card { aspect-ratio:85.6/54; display:flex; flex-direction:column; min-height:0; }
+    .bank-card .card-body-text { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+    .shortcut-row { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     .info-sheet { max-height:92dvh; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
   </style>
 </head>
@@ -227,7 +228,7 @@
         leaveTotal: '共', leaveDayUnit: '日', leaveDeduct: '扣減', leaveAfter: '申請後剩餘', leaveBooked: '已申請',
         insufficientLeave: '假期餘額不足', leaveOverlap: '所選日子同已申請假期重疊', leavePast: '唔可以揀過去嘅日子',
         leaveSelectDates: '請揀日子', leaveSubmit: '提交申請', leaveWeekdays: '日一二三四五六', creditedOn: '入數日期',
-        frequent: '經常兌換', editShortcuts: '編輯', done: '完成', shortcutHint: '揀最多 5 項，首頁由左至右顯示', moveLeft: '向左移', moveRight: '向右移', shortcutSelected: '已揀（1 → 5 由左至右）', shortcutAvailable: '未揀，撳一下加入', shortcutSwapHint: '撳一格，再撳另一格，兩格交換位置', shortcutRemove: '移除', shortcutAdd: '加入', shortcutFull: '已揀滿 5 項，先移除一項先可以再加', shortcutEmpty: '未揀任何權益', saveShortcuts: '儲存',
+        frequent: '經常兌換', editShortcuts: '編輯', done: '完成', shortcutHint: '揀最多 5 項，首頁由左至右顯示', moveLeft: '向左移', moveRight: '向右移', shortcutSelected: '已揀（1 → 5 由左至右）', shortcutAvailable: '未揀，撳一下加入', shortcutSwapHint: '撳一格，再撳另一格，兩格交換位置', shortcutRemove: '移除', shortcutAdd: '加入', shortcutFull: '已揀滿 5 項，先移除一項先可以再加', shortcutEmpty: '未揀任何權益', saveShortcuts: '儲存', manageShortcuts: '管理經常兌換', shortcutCount: '已選 5 項中的 {n} 項', shortcutTapHint: '按點擊次序由左到右顯示', shortcutAddUpTo: '添加最多 5 個經常兌換', addFunction: '添加',
         showBalance: '顯示餘額', hideBalance: '隱藏餘額', balanceBreakdown: '額度明細', poolBalance: '專屬額度池', perUse: '每次',
         catRest: '休息', catLife: '生活', catTravel: '旅行', category: '分類',
         birthdayCard: '生日禮遇卡', birthdayCardText: '生日專屬額度，入數後慢慢用。', rmSpecialCard: 'RM 特別禮遇', rmSpecialDefault: 'Suki 為你準備嘅特別禮遇，隨時兌換你鍾意嘅權益。',
@@ -281,7 +282,7 @@
         leaveTotal: 'Total', leaveDayUnit: 'day(s)', leaveDeduct: 'Deduct', leaveAfter: 'Remaining after', leaveBooked: 'Booked',
         insufficientLeave: 'Insufficient leave balance', leaveOverlap: 'Selected dates overlap approved leave', leavePast: 'Past dates cannot be selected',
         leaveSelectDates: 'Please select dates', leaveSubmit: 'Submit application', leaveWeekdays: 'SMTWTFS', creditedOn: 'Credited on',
-        frequent: 'Frequent Redemption', editShortcuts: 'Edit', done: 'Done', shortcutHint: 'Choose up to 5, shown left to right on Home', moveLeft: 'Move left', moveRight: 'Move right', shortcutSelected: 'Selected (1 → 5, left to right)', shortcutAvailable: 'Not selected — tap to add', shortcutSwapHint: 'Tap one slot, then another, to swap their places', shortcutRemove: 'Remove', shortcutAdd: 'Add', shortcutFull: 'All 5 slots are full — remove one first', shortcutEmpty: 'No privileges selected yet', saveShortcuts: 'Save',
+        frequent: 'Frequent Redemption', editShortcuts: 'Edit', done: 'Done', shortcutHint: 'Choose up to 5, shown left to right on Home', moveLeft: 'Move left', moveRight: 'Move right', shortcutSelected: 'Selected (1 → 5, left to right)', shortcutAvailable: 'Not selected — tap to add', shortcutSwapHint: 'Tap one slot, then another, to swap their places', shortcutRemove: 'Remove', shortcutAdd: 'Add', shortcutFull: 'All 5 are selected — remove one first', shortcutEmpty: 'No privileges selected yet', saveShortcuts: 'Save', manageShortcuts: 'Manage Frequent Redemption', shortcutCount: '{n} of 5 selected', shortcutTapHint: 'Shown left to right in the order you tap', shortcutAddUpTo: 'Add up to 5 frequent redemption shortcuts', addFunction: 'Add',
         showBalance: 'Show balance', hideBalance: 'Hide balance', balanceBreakdown: 'Balance breakdown', poolBalance: 'Privilege pool', perUse: 'per use',
         catRest: 'Rest', catLife: 'Life', catTravel: 'Travel', category: 'Category',
         birthdayCard: 'Birthday Privilege Card', birthdayCardText: 'Your birthday privilege pool, ready to enjoy at your pace.', rmSpecialCard: 'RM Special Privilege', rmSpecialDefault: 'A special privilege prepared by Suki. Redeem the benefits you love, any time.',
@@ -353,7 +354,7 @@
       shortcuts: ['chef-rest','housework-exemption','motorbike-day','supper-call','annual-leave'],
     rmSpecial: { zhHK: '', en: '' },
     balanceHidden: localStorage.getItem('npb-balance-hidden') === '1',
-    balanceExpanded: false, shortcutEdit: false, shortcutDraft: null, shortcutPick: null, shortcutMsg: '', cardInfoOpen: false,
+    balanceExpanded: false, shortcutEdit: false, shortcutDraft: null, shortcutMsg: '', cardInfoOpen: false,
     cardSkin: localStorage.getItem('npb-card-skin') || 'black',
     faceSupported: !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && navigator.credentials.get)
     };
@@ -453,7 +454,7 @@
           if (Array.isArray(d.privileges) && d.privileges.length) state.privileges = d.privileges;
           if (Array.isArray(d.transactions)) state.transactions = d.transactions;
           state.poolCreditDate = d.poolCreditDate || INITIAL_POOL_CREDIT_DATE;
-          if (Array.isArray(d.shortcuts) && d.shortcuts.length) state.shortcuts = d.shortcuts.slice(0,5);
+          if (Array.isArray(d.shortcuts)) state.shortcuts = d.shortcuts.filter(id => typeof id === 'string').slice(0,5);
           if (d.rmSpecial) state.rmSpecial = d.rmSpecial;
           if (Array.isArray(d.passkeys)) {
             const merged = d.passkeys.slice();
@@ -1021,25 +1022,24 @@
       return known[p.id] || (['rest','life','travel'].includes(p.category) ? p.category : 'life');
     }
     function shortcutPrivileges() {
-      const list = state.shortcuts.map(id => state.privileges.find(p => p.id === id)).filter(Boolean);
-      return list.length ? list : state.privileges.slice(0,5);
+      return state.shortcuts.map(id => state.privileges.find(p => p.id === id)).filter(Boolean);
     }
     function DigitalCard() {
       return `
-        <div class="relative overflow-hidden rounded-2xl border border-[#c5a572]/30 shadow-lg card-texture p-5" style="background:${state.cardSkin==='champagne' ? 'linear-gradient(135deg,#3a2c1c,#8a6d45 55%,#2a2015)' : state.cardSkin==='green' ? 'linear-gradient(135deg,#0d2b22,#123c2e 55%,#071a14)' : 'linear-gradient(135deg,#1a1a1a,#0f0f0f 55%,#0a0a0a)'}">
+        <div class="bank-card relative overflow-hidden rounded-2xl border border-[#c5a572]/30 shadow-lg card-texture p-4" style="background:${state.cardSkin==='champagne' ? 'linear-gradient(135deg,#3a2c1c,#8a6d45 55%,#2a2015)' : state.cardSkin==='green' ? 'linear-gradient(135deg,#0d2b22,#123c2e 55%,#071a14)' : 'linear-gradient(135deg,#1a1a1a,#0f0f0f 55%,#0a0a0a)'}">
           <div class="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#c5a572]/40 to-transparent"></div>
-          <div class="flex justify-between items-start mb-6">
+          <div class="flex justify-between items-start mb-2">
             <div>
               <p class="text-[10px] tracking-[0.2em] text-[#c5a572]/80 uppercase mb-0.5">Nelson Private Bank</p>
               <p class="text-xs text-[#a89f91]">Private Banking</p>
             </div>
-            <img src="${LOGO_SRC}" alt="N" class="h-8" />
+            <img src="${LOGO_SRC}" alt="N" class="h-7" />
           </div>
-          <div class="mb-5">
-            <p class="text-xl font-medium tracking-wide text-[#f8f5f0] mb-0.5">${CLIENT.name.toUpperCase()}</p>
+          <div class="mt-1">
+            <p class="text-lg font-medium tracking-wide text-[#f8f5f0] mb-0.5">${CLIENT.name.toUpperCase()}</p>
             <p class="text-xs tracking-widest text-[#c5a572]/90">${CLIENT.clientNo}</p>
           </div>
-          <div class="flex justify-between items-end">
+          <div class="flex justify-between items-end mt-auto pt-2">
             <div>
               <p class="text-[10px] text-[#a89f91] mb-0.5">Exclusively issued to</p>
               <p class="text-sm text-[#f8f5f0]">${CLIENT.name}</p>
@@ -1056,15 +1056,15 @@
     function CardCarousel() {
       const special = loc(state.rmSpecial || {}) || t('rmSpecialDefault');
       const mini = (title, body, extra) => `
-        <div class="relative overflow-hidden rounded-2xl border border-[#c5a572]/30 shadow-lg card-texture p-5 min-h-[190px]" style="background:linear-gradient(135deg,#1c1a17,#0f0f0f 60%,#0a0a0a)">
-          <div class="flex justify-between items-start mb-6"><p class="text-[10px] tracking-[0.25em] text-[#c5a572] uppercase">${title}</p><img src="${LOGO_SRC}" alt="N" class="h-8" /></div>
-          <p class="text-sm text-[#f8f5f0] leading-relaxed">${body}</p>${extra || ''}
-          <p class="text-[10px] tracking-[0.25em] text-[#a89f91] uppercase mt-8">Private Banking for One</p>
+        <div class="bank-card relative overflow-hidden rounded-2xl border border-[#c5a572]/30 shadow-lg card-texture p-4" style="background:linear-gradient(135deg,#1c1a17,#0f0f0f 60%,#0a0a0a)">
+          <div class="flex justify-between items-start mb-2"><p class="text-[10px] tracking-[0.25em] text-[#c5a572] uppercase">${title}</p><img src="${LOGO_SRC}" alt="N" class="h-7" /></div>
+          <p class="card-body-text text-[13px] text-[#f8f5f0] leading-snug">${body}</p>${extra || ''}
+          <p class="text-[10px] tracking-[0.25em] text-[#a89f91] uppercase mt-auto pt-2">Private Banking for One</p>
         </div>`;
       return `<div>
         <div id="cardCarousel" class="card-carousel" onscroll="cardScroll(this)">${DigitalCard()}
-          ${mini(t('birthdayCard'), t('birthdayCardText'), `<p class="text-2xl balance text-[#f8f5f0] mt-4">${state.balanceHidden ? 'HK$ ••••' : formatHKD(state.availablePrivilege)}</p><p class="text-xs text-[#c5a572] mt-1">${creditedOnText()}</p>`)}
-          ${mini(t('rmSpecialCard'), special, `<p class="text-xs text-[#c5a572] mt-4">${t('relationshipManager')} · ${CLIENT.relationshipManager}</p>`)}
+          ${mini(t('birthdayCard'), t('birthdayCardText'), `<p class="text-xl balance text-[#f8f5f0] mt-2">${state.balanceHidden ? 'HK$ ••••' : formatHKD(state.availablePrivilege)}</p><p class="text-xs text-[#c5a572] mt-1">${creditedOnText()}</p>`)}
+          ${mini(t('rmSpecialCard'), special, `<p class="text-xs text-[#c5a572] mt-2">${t('relationshipManager')} · ${CLIENT.relationshipManager}</p>`)}
         </div>
         <div class="card-dots flex justify-center items-center gap-2 mt-1">${[0,1,2].map(i=>`<button aria-label="Card ${i+1}" onclick="scrollCard(this,${i})" class="card-dot ${i===0?'active':''}"></button>`).join('')}</div>
       </div>`;
@@ -1161,43 +1161,34 @@
                 <h2 class="text-sm font-medium text-app">${t('frequent')}</h2>
                 <div class="flex gap-3"><button onclick="toggleShortcutEdit()" class="text-xs text-gold">${state.shortcutEdit ? t('done') : t('editShortcuts')}</button><button onclick="nav('privileges')" class="text-xs text-gold">${t('viewAll')}</button></div>
               </div>
-              ${state.shortcutEdit ? (()=>{ const draft=state.shortcutDraft||state.shortcuts; const sel=draft.map(id=>state.privileges.find(x=>x.id===id)).filter(Boolean); const rest=state.privileges.filter(x=>!draft.includes(x.id)); return `<div class="bg-surface border border-app rounded-2xl p-4 mb-3">
-                <p class="text-xs text-muted">${t('shortcutHint')} (${draft.length}/5)</p>
-                <p class="text-xs font-medium text-app mt-3 mb-2">${t('shortcutSelected')}</p>
-                <div class="grid grid-cols-5 gap-1.5">
-                  ${[0,1,2,3,4].map(i=>{const x=sel[i]; return x?`<div class="shortcut-slot ${state.shortcutPick===i?'picked':''} relative rounded-xl border border-app p-1.5 pt-4 text-center">
-                    <span class="absolute top-1 left-1.5 text-[10px] font-semibold text-gold">${i+1}</span>
-                    <button onclick="pickShortcutSlot(${i})" class="w-full flex flex-col items-center gap-1" aria-label="${loc(x.title)}">
-                      <span class="w-9 h-9 rounded-full border border-[#c5a572]/50 text-gold flex items-center justify-center">${privIcon(x)}</span>
-                      <span class="text-[10px] leading-tight text-app">${loc(x.title)}</span>
-                    </button>
-                    <div class="flex justify-center gap-1 mt-1.5">
-                      <button onclick="moveShortcut('${x.id}',-1)" ${i===0?'disabled':''} aria-label="${t('moveLeft')}" class="px-1.5 text-gold ${i===0?'opacity-25':''}">←</button>
-                      <button onclick="toggleShortcut('${x.id}')" aria-label="${t('shortcutRemove')} ${loc(x.title)}" class="px-1.5 text-muted">✕</button>
-                      <button onclick="moveShortcut('${x.id}',1)" ${i===sel.length-1?'disabled':''} aria-label="${t('moveRight')}" class="px-1.5 text-gold ${i===sel.length-1?'opacity-25':''}">→</button>
-                    </div>
-                  </div>`:`<div class="relative rounded-xl border border-dashed border-app p-1.5 pt-4 text-center opacity-50">
-                    <span class="absolute top-1 left-1.5 text-[10px] font-semibold text-muted">${i+1}</span>
-                    <span class="w-9 h-9 mx-auto rounded-full border border-dashed border-app flex items-center justify-center text-muted">+</span>
-                    <span class="block text-[10px] leading-tight text-muted mt-1">—</span>
-                  </div>`}).join('')}
+              ${state.shortcutEdit ? (()=>{ const draft=state.shortcutDraft||state.shortcuts; return `<div class="bg-surface border border-app rounded-2xl p-4 mb-3">
+                <p class="text-sm font-medium text-app text-center">${t('manageShortcuts')}</p>
+                <p class="text-xs text-muted text-center mt-1">${t('shortcutCount').replace('{n}', draft.length)} · ${t('shortcutTapHint')}</p>
+                <div class="mt-3 divide-y divide-[var(--border)]">
+                  ${state.privileges.map(x=>{const idx=draft.indexOf(x.id); const sel=idx>=0; return `<button onclick="toggleShortcut('${x.id}')" aria-pressed="${sel}" class="shortcut-row w-full flex items-center gap-3 py-3 text-left">
+                    <span class="w-10 h-10 shrink-0 rounded-full border border-[#c5a572]/50 text-gold flex items-center justify-center">${privIcon(x)}</span>
+                    <span class="flex-1 min-w-0">
+                      <span class="block text-sm text-app">${loc(x.title)}</span>
+                      <span class="block text-[11px] text-muted mt-0.5">${x.type==='monetary'?formatHKD(x.value)+' / '+t('perUse'):t('remaining')+' '+x.remaining}</span>
+                    </span>
+                    <span class="w-7 h-7 shrink-0 rounded-full border ${sel?'bg-gold border-[#c5a572] text-[#0a0a0a] font-semibold':'border-app text-transparent'} flex items-center justify-center text-xs">${sel?idx+1:''}</span>
+                  </button>`}).join('')}
                 </div>
-                <p class="text-[11px] text-muted mt-2">${sel.length?t('shortcutSwapHint'):t('shortcutEmpty')}</p>
-                ${state.shortcutMsg?`<p class="text-[11px] text-gold mt-1">${state.shortcutMsg}</p>`:''}
-                ${rest.length?`<p class="text-xs font-medium text-app mt-4 mb-2">${t('shortcutAvailable')}</p>
-                <div class="flex flex-wrap gap-2">${rest.map(x=>`<button onclick="toggleShortcut('${x.id}')" class="px-3 py-1.5 rounded-full border border-app text-xs text-app">+ ${loc(x.title)}</button>`).join('')}</div>`:''}
+                ${state.shortcutMsg?`<p class="text-[11px] text-gold mt-2 text-center">${state.shortcutMsg}</p>`:''}
                 <div class="flex gap-2 mt-4">
-                  <button onclick="saveShortcuts()" class="flex-1 py-2.5 rounded-xl bg-gold text-[#0a0a0a] text-sm font-medium">${t('saveShortcuts')}</button>
                   <button onclick="cancelShortcuts()" class="flex-1 py-2.5 rounded-xl border border-app text-sm text-app">${t('cancel')}</button>
+                  <button onclick="saveShortcuts()" class="flex-1 py-2.5 rounded-xl bg-gold text-[#0a0a0a] text-sm font-medium">${t('saveShortcuts')}</button>
                 </div>
-              </div>`})() : ''}
-              <div class="flex justify-between gap-1">
-                ${shortcutPrivileges().map(x=>{const un=privilegeUnavailable(x);return `<button ${un?'disabled':''} onclick="openPrivilege('${x.id}')" class="shortcut-btn flex-1 flex flex-col items-center gap-1.5 ${un?'opacity-40':''}">
+              </div>`})() : shortcutPrivileges().length ? `<div class="flex justify-around gap-1">
+                ${shortcutPrivileges().map(x=>{const un=privilegeUnavailable(x);return `<button ${un?'disabled':''} onclick="openPrivilege('${x.id}')" class="shortcut-btn w-16 shrink-0 flex flex-col items-center gap-1.5 ${un?'opacity-40':''}">
                   <span class="w-12 h-12 rounded-full border border-[#c5a572]/50 bg-surface text-gold flex items-center justify-center">${privIcon(x)}</span>
                   <span class="text-[10px] leading-tight text-center text-app">${loc(x.title)}</span>
                   <span class="text-[9px] text-gold">${x.type==='monetary'?formatHKD(x.value):t('remaining')+' '+x.remaining}</span>
                 </button>`}).join('')}
-              </div>
+              </div>` : `<div class="border border-dashed border-app rounded-2xl p-5 text-center">
+                <p class="text-sm text-muted">${t('shortcutAddUpTo')}</p>
+                <button onclick="toggleShortcutEdit()" class="mt-3 px-5 py-2 rounded-full border border-[#c5a572]/60 text-sm text-gold">${t('addFunction')}</button>
+              </div>`}
             </div>
             <div>
               <div class="flex justify-between items-center mb-3">
@@ -1752,8 +1743,8 @@
     window.toggleBalanceExpanded = () => { state.balanceExpanded = !state.balanceExpanded; render(); };
     function shortcutRender(){ const y=window.scrollY; render(); window.scrollTo(0,y); }
     window.toggleShortcutEdit = () => {
-      if (!state.shortcutEdit) { state.shortcutDraft = [...state.shortcuts]; state.shortcutPick = null; state.shortcutMsg = ''; state.shortcutEdit = true; }
-      else { state.shortcutEdit = false; state.shortcutDraft = null; state.shortcutPick = null; }
+      if (!state.shortcutEdit) { state.shortcutDraft = [...state.shortcuts]; state.shortcutMsg = ''; state.shortcutEdit = true; }
+      else { state.shortcutEdit = false; state.shortcutDraft = null; }
       shortcutRender();
     };
     window.toggleShortcut = (id) => {
@@ -1762,31 +1753,15 @@
       if (i >= 0) { draft.splice(i,1); state.shortcutMsg = ''; }
       else if (draft.length < 5) { draft.push(id); state.shortcutMsg = ''; }
       else state.shortcutMsg = t('shortcutFull');
-      state.shortcutPick = null;
-      shortcutRender();
-    };
-    window.pickShortcutSlot = (i) => {
-      const draft = state.shortcutDraft || state.shortcuts;
-      if (state.shortcutPick === null) state.shortcutPick = i;
-      else if (state.shortcutPick === i) state.shortcutPick = null;
-      else { [draft[state.shortcutPick], draft[i]] = [draft[i], draft[state.shortcutPick]]; state.shortcutPick = null; }
-      shortcutRender();
-    };
-    window.moveShortcut = (id, dir) => {
-      const draft = state.shortcutDraft || state.shortcuts;
-      const i = draft.indexOf(id), j = i + dir;
-      if (i < 0 || j < 0 || j >= draft.length) return;
-      [draft[i], draft[j]] = [draft[j], draft[i]];
-      state.shortcutPick = null;
       shortcutRender();
     };
     window.saveShortcuts = () => {
       if (state.shortcutDraft) state.shortcuts = [...state.shortcutDraft];
-      state.shortcutEdit = false; state.shortcutDraft = null; state.shortcutPick = null; state.shortcutMsg = '';
+      state.shortcutEdit = false; state.shortcutDraft = null; state.shortcutMsg = '';
       save(); shortcutRender();
     };
     window.cancelShortcuts = () => {
-      state.shortcutEdit = false; state.shortcutDraft = null; state.shortcutPick = null; state.shortcutMsg = '';
+      state.shortcutEdit = false; state.shortcutDraft = null; state.shortcutMsg = '';
       shortcutRender();
     };
     function setCardDots(carousel, idx) {
