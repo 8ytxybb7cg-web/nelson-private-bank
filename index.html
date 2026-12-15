@@ -107,6 +107,10 @@
     .bank-card .card-body-text { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
     .shortcut-row { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     .info-sheet { max-height:92dvh; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
+    .shortcut-name { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; height:2.5em; line-height:1.25; }
+    .shortcut-amount { white-space:nowrap; }
+    .bank-card > *:not(.card-fx) { z-index:2; }
+    .card-fx { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; }
   </style>
 </head>
 <body class="bg-app text-app">
@@ -228,7 +232,7 @@
         leaveTotal: '共', leaveDayUnit: '日', leaveDeduct: '扣減', leaveAfter: '申請後剩餘', leaveBooked: '已申請',
         insufficientLeave: '假期餘額不足', leaveOverlap: '所選日子同已申請假期重疊', leavePast: '唔可以揀過去嘅日子',
         leaveSelectDates: '請揀日子', leaveSubmit: '提交申請', leaveWeekdays: '日一二三四五六', creditedOn: '入數日期',
-        frequent: '經常兌換', editShortcuts: '編輯', done: '完成', shortcutHint: '揀最多 5 項，首頁由左至右顯示', moveLeft: '向左移', moveRight: '向右移', shortcutSelected: '已揀（1 → 5 由左至右）', shortcutAvailable: '未揀，撳一下加入', shortcutSwapHint: '撳一格，再撳另一格，兩格交換位置', shortcutRemove: '移除', shortcutAdd: '加入', shortcutFull: '已揀滿 5 項，先移除一項先可以再加', shortcutEmpty: '未揀任何權益', saveShortcuts: '儲存', manageShortcuts: '管理經常兌換', shortcutCount: '已選 5 項中的 {n} 項', shortcutTapHint: '按點擊次序由左到右顯示', shortcutAddUpTo: '添加最多 5 個經常兌換', addFunction: '添加',
+        frequent: '經常兌換', editShortcuts: '編輯', done: '完成', shortcutHint: '揀最多 3 項，首頁由左至右顯示', moveLeft: '向左移', moveRight: '向右移', shortcutSelected: '已揀（1 → 3 由左至右）', shortcutAvailable: '未揀，撳一下加入', shortcutSwapHint: '撳一格，再撳另一格，兩格交換位置', shortcutRemove: '移除', shortcutAdd: '加入', shortcutFull: '已揀滿 3 項，先移除一項先可以再加', shortcutEmpty: '未揀任何權益', saveShortcuts: '儲存', manageShortcuts: '管理經常兌換', shortcutCount: '已選 3 項中的 {n} 項', shortcutTapHint: '按點擊次序由左到右顯示', shortcutAddUpTo: '添加最多 3 個經常兌換', addFunction: '添加',
         showBalance: '顯示餘額', hideBalance: '隱藏餘額', balanceBreakdown: '額度明細', poolBalance: '專屬額度池', perUse: '每次',
         catRest: '休息', catLife: '生活', catTravel: '旅行', category: '分類',
         birthdayCard: '生日禮遇卡', birthdayCardText: '生日專屬額度，入數後慢慢用。', rmSpecialCard: 'RM 特別禮遇', rmSpecialDefault: 'Suki 為你準備嘅特別禮遇，隨時兌換你鍾意嘅權益。',
@@ -282,7 +286,7 @@
         leaveTotal: 'Total', leaveDayUnit: 'day(s)', leaveDeduct: 'Deduct', leaveAfter: 'Remaining after', leaveBooked: 'Booked',
         insufficientLeave: 'Insufficient leave balance', leaveOverlap: 'Selected dates overlap approved leave', leavePast: 'Past dates cannot be selected',
         leaveSelectDates: 'Please select dates', leaveSubmit: 'Submit application', leaveWeekdays: 'SMTWTFS', creditedOn: 'Credited on',
-        frequent: 'Frequent Redemption', editShortcuts: 'Edit', done: 'Done', shortcutHint: 'Choose up to 5, shown left to right on Home', moveLeft: 'Move left', moveRight: 'Move right', shortcutSelected: 'Selected (1 → 5, left to right)', shortcutAvailable: 'Not selected — tap to add', shortcutSwapHint: 'Tap one slot, then another, to swap their places', shortcutRemove: 'Remove', shortcutAdd: 'Add', shortcutFull: 'All 5 are selected — remove one first', shortcutEmpty: 'No privileges selected yet', saveShortcuts: 'Save', manageShortcuts: 'Manage Frequent Redemption', shortcutCount: '{n} of 5 selected', shortcutTapHint: 'Shown left to right in the order you tap', shortcutAddUpTo: 'Add up to 5 frequent redemption shortcuts', addFunction: 'Add',
+        frequent: 'Frequent Redemption', editShortcuts: 'Edit', done: 'Done', shortcutHint: 'Choose up to 3, shown left to right on Home', moveLeft: 'Move left', moveRight: 'Move right', shortcutSelected: 'Selected (1 → 3, left to right)', shortcutAvailable: 'Not selected — tap to add', shortcutSwapHint: 'Tap one slot, then another, to swap their places', shortcutRemove: 'Remove', shortcutAdd: 'Add', shortcutFull: 'All 3 are selected — remove one first', shortcutEmpty: 'No privileges selected yet', saveShortcuts: 'Save', manageShortcuts: 'Manage Frequent Redemption', shortcutCount: '{n} of 3 selected', shortcutTapHint: 'Shown left to right in the order you tap', shortcutAddUpTo: 'Add up to 3 frequent redemption shortcuts', addFunction: 'Add',
         showBalance: 'Show balance', hideBalance: 'Hide balance', balanceBreakdown: 'Balance breakdown', poolBalance: 'Privilege pool', perUse: 'per use',
         catRest: 'Rest', catLife: 'Life', catTravel: 'Travel', category: 'Category',
         birthdayCard: 'Birthday Privilege Card', birthdayCardText: 'Your birthday privilege pool, ready to enjoy at your pace.', rmSpecialCard: 'RM Special Privilege', rmSpecialDefault: 'A special privilege prepared by Suki. Redeem the benefits you love, any time.',
@@ -351,7 +355,7 @@
       passkeys: [], // [{id, role:'client'|'rm', label, createdAt}] 雲端同步
       faceInvite: null, // 'client' | 'rm' | null
       faceError: null,
-      shortcuts: ['chef-rest','housework-exemption','motorbike-day','supper-call','annual-leave'],
+      shortcuts: ['chef-rest','housework-exemption','motorbike-day'],
     rmSpecial: { zhHK: '', en: '' },
     balanceHidden: localStorage.getItem('npb-balance-hidden') === '1',
     balanceExpanded: false, shortcutEdit: false, shortcutDraft: null, shortcutMsg: '', cardInfoOpen: false,
@@ -372,7 +376,7 @@
           state.language = saved.language || 'zh-HK';
           if (Array.isArray(saved.passkeys)) state.passkeys = saved.passkeys;
           if (saved.pendingRedemption && saved.pendingRedemption.id) state.pendingRedemption = saved.pendingRedemption;
-        if (Array.isArray(saved.shortcuts)) state.shortcuts = saved.shortcuts.slice(0,5);
+        if (Array.isArray(saved.shortcuts)) state.shortcuts = saved.shortcuts.slice(0,3);
         if (saved.rmSpecial) state.rmSpecial = saved.rmSpecial;
         }
       } catch (e) {}
@@ -454,7 +458,7 @@
           if (Array.isArray(d.privileges) && d.privileges.length) state.privileges = d.privileges;
           if (Array.isArray(d.transactions)) state.transactions = d.transactions;
           state.poolCreditDate = d.poolCreditDate || INITIAL_POOL_CREDIT_DATE;
-          if (Array.isArray(d.shortcuts)) state.shortcuts = d.shortcuts.filter(id => typeof id === 'string').slice(0,5);
+          if (Array.isArray(d.shortcuts)) state.shortcuts = d.shortcuts.filter(id => typeof id === 'string').slice(0,3);
           if (d.rmSpecial) state.rmSpecial = d.rmSpecial;
           if (Array.isArray(d.passkeys)) {
             const merged = d.passkeys.slice();
@@ -988,21 +992,6 @@
       return true;
     }
 
-    function resetDemo() {
-      if (!confirm('Reset all demo data?')) return;
-      state.availablePrivilege = 10000;
-      state.privileges = JSON.parse(JSON.stringify(INITIAL_PRIVILEGES));
-      state.transactions = [];
-      state.poolCreditDate = INITIAL_POOL_CREDIT_DATE;
-      clearPending();
-      stopPendingPoll();
-      state.theme = 'system';
-      state.language = 'zh-HK';
-      save();
-      applyTheme();
-      render();
-    }
-
     const LOGO_SRC = document.querySelector('link[rel="icon"]').href;
     // ========== RENDER ==========
     const PRIV_ICONS = {
@@ -1022,11 +1011,18 @@
       return known[p.id] || (['rest','life','travel'].includes(p.category) ? p.category : 'life');
     }
     function shortcutPrivileges() {
-      return state.shortcuts.map(id => state.privileges.find(p => p.id === id)).filter(Boolean);
+      return state.shortcuts.slice(0,3).map(id => state.privileges.find(p => p.id === id)).filter(Boolean);
+    }
+    function cardSkinBg() {
+      return state.cardSkin==='champagne' ? 'linear-gradient(135deg,#3a2c1c,#8a6d45 55%,#2a2015)' : state.cardSkin==='green' ? 'linear-gradient(135deg,#0d2b22,#123c2e 55%,#071a14)' : 'linear-gradient(135deg,#1a1a1a,#0f0f0f 55%,#0a0a0a)';
+    }
+    function cardEffect() {
+      return state.cardSkin==='black' ? '' : `<canvas class="card-fx" data-skin="${state.cardSkin}" aria-hidden="true"></canvas>`;
     }
     function DigitalCard() {
       return `
-        <div class="bank-card relative overflow-hidden rounded-2xl border border-[#c5a572]/30 shadow-lg card-texture p-4" style="background:${state.cardSkin==='champagne' ? 'linear-gradient(135deg,#3a2c1c,#8a6d45 55%,#2a2015)' : state.cardSkin==='green' ? 'linear-gradient(135deg,#0d2b22,#123c2e 55%,#071a14)' : 'linear-gradient(135deg,#1a1a1a,#0f0f0f 55%,#0a0a0a)'}">
+        <div class="bank-card relative overflow-hidden rounded-2xl border border-[#c5a572]/30 shadow-lg card-texture p-4" style="background:${cardSkinBg()}">
+          ${cardEffect()}
           <div class="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#c5a572]/40 to-transparent"></div>
           <div class="flex justify-between items-start mb-2">
             <div>
@@ -1056,7 +1052,8 @@
     function CardCarousel() {
       const special = loc(state.rmSpecial || {}) || t('rmSpecialDefault');
       const mini = (title, body, extra) => `
-        <div class="bank-card relative overflow-hidden rounded-2xl border border-[#c5a572]/30 shadow-lg card-texture p-4" style="background:linear-gradient(135deg,#1c1a17,#0f0f0f 60%,#0a0a0a)">
+        <div class="bank-card relative overflow-hidden rounded-2xl border border-[#c5a572]/30 shadow-lg card-texture p-4" style="background:${cardSkinBg()}">
+          ${cardEffect()}
           <div class="flex justify-between items-start mb-2"><p class="text-[10px] tracking-[0.25em] text-[#c5a572] uppercase">${title}</p><img src="${LOGO_SRC}" alt="N" class="h-7" /></div>
           <p class="card-body-text text-[13px] text-[#f8f5f0] leading-snug">${body}</p>${extra || ''}
           <p class="text-[10px] tracking-[0.25em] text-[#a89f91] uppercase mt-auto pt-2">Private Banking for One</p>
@@ -1181,10 +1178,10 @@
                   <button onclick="saveShortcuts()" class="flex-1 py-2.5 rounded-xl bg-gold text-[#0a0a0a] text-sm font-medium">${t('saveShortcuts')}</button>
                 </div>
               </div>`})() : shortcutPrivileges().length ? `<div class="flex justify-around gap-1">
-                ${shortcutPrivileges().map(x=>{const un=privilegeUnavailable(x);return `<button ${un?'disabled':''} onclick="openPrivilege('${x.id}')" class="shortcut-btn w-16 shrink-0 flex flex-col items-center gap-1.5 ${un?'opacity-40':''}">
-                  <span class="w-12 h-12 rounded-full border border-[#c5a572]/50 bg-surface text-gold flex items-center justify-center">${privIcon(x)}</span>
-                  <span class="text-[10px] leading-tight text-center text-app">${loc(x.title)}</span>
-                  <span class="text-[9px] text-gold">${x.type==='monetary'?formatHKD(x.value):t('remaining')+' '+x.remaining}</span>
+                ${shortcutPrivileges().map(x=>{const un=privilegeUnavailable(x);return `<button ${un?'disabled':''} onclick="openPrivilege('${x.id}')" class="shortcut-btn w-[31%] max-w-28 shrink-0 flex flex-col items-center gap-2 ${un?'opacity-40':''}">
+                  <span class="w-[4.5rem] h-[4.5rem] rounded-full border border-[#c5a572]/50 bg-surface text-gold flex items-center justify-center">${privIcon(x,34)}</span>
+                  <span class="shortcut-name text-xs text-center text-app">${loc(x.title)}</span>
+                  <span class="shortcut-amount text-[11px] text-gold">${x.type==='monetary'?formatHKD(x.value):t('remaining')+' '+x.remaining}</span>
                 </button>`}).join('')}
               </div>` : `<div class="border border-dashed border-app rounded-2xl p-5 text-center">
                 <p class="text-sm text-muted">${t('shortcutAddUpTo')}</p>
@@ -1371,7 +1368,6 @@
                 <p class="text-xs text-muted opacity-60">${t('fictionalNote')}</p>
               </div>
             </section>
-            <button onclick="resetDemo()" class="w-full text-center text-xs text-muted opacity-40 py-4">Reset Demo Data</button>
           </div>
         </div>
       `;
@@ -1724,6 +1720,101 @@
       root.innerHTML = page + (state.page !== 'settings' && state.page !== 'rm' ? BottomNav() : '') + (state.page === 'rm' ? '' : renderSheet()) + CardInfoSheet() + renderFaceInvite();
       // sheet/授權 overlay 開啟期間鎖 body scroll，防底層捲動回彈
       document.body.style.overflow = ((state.selectedPrivilege || state.cardInfoOpen) && state.page !== 'rm') ? 'hidden' : '';
+      initCardFx();
+    }
+
+
+    // ========== CARD SKIN EFFECTS ==========
+    let cardFxRaf = null, cardFxObserver = null;
+    function drawStar(ctx, x, y, r, alpha, rot) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0);
+      ctx.strokeStyle = `rgba(255,226,160,${alpha})`; ctx.lineWidth = Math.max(1, r * 0.22); ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; ctx.moveTo(-Math.cos(a) * r, -Math.sin(a) * r); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      ctx.stroke();
+      ctx.fillStyle = `rgba(255,240,200,${alpha})`; ctx.beginPath(); ctx.arc(0, 0, Math.max(0.7, r * 0.18), 0, 7); ctx.fill();
+      ctx.restore();
+    }
+    function initCardFx() {
+      if (cardFxRaf) cancelAnimationFrame(cardFxRaf); cardFxRaf = null;
+      if (cardFxObserver) cardFxObserver.disconnect(); cardFxObserver = null;
+      const canvases = [...document.querySelectorAll('canvas.card-fx')];
+      if (!canvases.length) return;
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const items = canvases.map(cv => {
+        const rect = cv.getBoundingClientRect();
+        const w = Math.max(50, rect.width), h = Math.max(30, rect.height);
+        cv.width = w * dpr; cv.height = h * dpr;
+        const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const skin = cv.dataset.skin;
+        // Champagne pile: surface just below 'Nelson' on the left (~90% down),
+        // rising to slightly above 'Suki' on the right (~78% down).
+        const surface = x => h * (0.905 - 0.125 * Math.pow(x / w, 1.35));
+        const pile = [], falling = [], motes = [];
+        if (skin === 'champagne') {
+          for (let i = 0; i < 300; i++) {
+            const x = Math.random() * w, sy = surface(x) + (Math.random() - 0.5) * h * 0.03;
+            pile.push({ x, y: sy + (h - sy) * Math.pow(Math.random(), 0.5), r: 1.6 + Math.random() * 4.6, a: 0.3 + Math.random() * 0.65, rot: Math.random() * 3, ph: Math.random() * 7 });
+          }
+          for (let i = 0; i < 34; i++) falling.push({ x: Math.random() * w, y: Math.random() * h * 0.85, r: 2 + Math.random() * 4, v: 0.12 + Math.random() * 0.4, sway: 6 + Math.random() * 14, ph: Math.random() * 7, rot: Math.random() * 3 });
+        } else {
+          for (let i = 0; i < 42; i++) motes.push({ x: Math.random() * w, y: Math.random() * h, r: 0.7 + Math.random() * 1.8, v: 0.05 + Math.random() * 0.16, ph: Math.random() * 7 });
+        }
+        return { cv, ctx, w, h, skin, surface, pile, falling, motes, visible: true };
+      });
+      if ('IntersectionObserver' in window) {
+        cardFxObserver = new IntersectionObserver(es => es.forEach(e => { const it = items.find(i => i.cv === e.target); if (it) it.visible = e.isIntersecting; }), { threshold: 0.05 });
+        items.forEach(it => cardFxObserver.observe(it.cv));
+      }
+      function draw(it, now) {
+        const { ctx, w, h } = it; ctx.clearRect(0, 0, w, h);
+        if (it.skin === 'champagne') {
+          // soft golden glow along the pile
+          const g = ctx.createLinearGradient(0, h * 0.68, 0, h);
+          g.addColorStop(0, 'rgba(232,197,132,0)'); g.addColorStop(1, 'rgba(232,197,132,0.20)');
+          ctx.fillStyle = g; ctx.fillRect(0, h * 0.68, w, h * 0.32);
+          it.pile.forEach(s => drawStar(ctx, s.x, s.y, s.r, s.a * (0.82 + 0.18 * Math.sin(now / 900 + s.ph)), s.rot));
+          it.falling.forEach(s => {
+            if (!reduced) { s.y += s.v; if (s.y > it.surface(s.x)) { s.y = -6; s.x = Math.random() * w; } }
+            drawStar(ctx, s.x + Math.sin(now / 1100 + s.ph) * s.sway * 0.35, s.y, s.r, 0.45 + 0.4 * Math.abs(Math.sin(now / 700 + s.ph)), s.rot + now / 4000);
+          });
+        } else {
+          // Deep green: slow emerald aurora mist + fine drifting gold-leaf veins
+          for (let i = 0; i < 3; i++) {
+            const bx = w * (0.22 + i * 0.3) + Math.sin(now / 5200 + i * 2.1) * w * 0.07;
+            const by = h * (0.3 + i * 0.22) + Math.cos(now / 6400 + i * 1.7) * h * 0.08;
+            const rg = ctx.createRadialGradient(bx, by, 0, bx, by, w * 0.42);
+            rg.addColorStop(0, i === 1 ? 'rgba(197,165,114,0.13)' : 'rgba(64,190,150,0.16)');
+            rg.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = rg; ctx.fillRect(0, 0, w, h);
+          }
+          ctx.lineWidth = 1;
+          for (let i = 0; i < 5; i++) {
+            const drift = reduced ? 0 : (now / 90 + i * 37) % 60;
+            ctx.strokeStyle = `rgba(216,190,140,${0.10 + i * 0.025})`;
+            ctx.setLineDash([26, 34]); ctx.lineDashOffset = -drift;
+            ctx.beginPath();
+            const y0 = h * (0.12 + i * 0.2);
+            ctx.moveTo(-10, y0 + h * 0.18);
+            ctx.bezierCurveTo(w * 0.3, y0 - h * 0.12, w * 0.65, y0 + h * 0.22, w + 10, y0 - h * 0.05);
+            ctx.stroke();
+          }
+          ctx.setLineDash([]);
+          it.motes.forEach(m => {
+            if (!reduced) { m.y -= m.v; if (m.y < -3) { m.y = h + 3; m.x = Math.random() * w; } }
+            ctx.fillStyle = `rgba(232,211,160,${0.25 + 0.35 * Math.abs(Math.sin(now / 1000 + m.ph))})`;
+            ctx.beginPath(); ctx.arc(m.x + Math.sin(now / 1300 + m.ph) * 5, m.y, m.r, 0, 7); ctx.fill();
+          });
+        }
+      }
+      let last = 0;
+      function frame(now) {
+        if (now - last > 33 && !document.hidden) { last = now; items.forEach(it => { if (it.visible) draw(it, now); }); }
+        cardFxRaf = requestAnimationFrame(frame);
+      }
+      if (reduced) { items.forEach(it => draw(it, 1200)); return; }
+      cardFxRaf = requestAnimationFrame(frame);
     }
 
     // ========== GLOBAL HANDLERS ==========
@@ -1744,7 +1835,7 @@
     window.toggleBalanceExpanded = () => { state.balanceExpanded = !state.balanceExpanded; render(); };
     function shortcutRender(){ const y=window.scrollY; render(); window.scrollTo(0,y); }
     window.toggleShortcutEdit = () => {
-      if (!state.shortcutEdit) { state.shortcutDraft = [...state.shortcuts]; state.shortcutMsg = ''; state.shortcutEdit = true; }
+      if (!state.shortcutEdit) { state.shortcutDraft = [...state.shortcuts].slice(0,3); state.shortcutMsg = ''; state.shortcutEdit = true; }
       else { state.shortcutEdit = false; state.shortcutDraft = null; }
       shortcutRender();
     };
@@ -1752,12 +1843,12 @@
       const draft = state.shortcutDraft || (state.shortcutDraft = [...state.shortcuts]);
       const i = draft.indexOf(id);
       if (i >= 0) { draft.splice(i,1); state.shortcutMsg = ''; }
-      else if (draft.length < 5) { draft.push(id); state.shortcutMsg = ''; }
+      else if (draft.length < 3) { draft.push(id); state.shortcutMsg = ''; }
       else state.shortcutMsg = t('shortcutFull');
       shortcutRender();
     };
     window.saveShortcuts = () => {
-      if (state.shortcutDraft) state.shortcuts = [...state.shortcutDraft];
+      if (state.shortcutDraft) state.shortcuts = [...state.shortcutDraft].slice(0,3);
       state.shortcutEdit = false; state.shortcutDraft = null; state.shortcutMsg = '';
       save(); shortcutRender();
     };
@@ -2103,7 +2194,6 @@
       stopPendingPoll();
       save(); render();
     };
-    window.resetDemo = resetDemo;
 
     // ========== INIT ==========
     load();
