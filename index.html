@@ -116,13 +116,11 @@
     .dog-medallion::before { content:''; position:absolute; inset:-9%; border-radius:50%; background:repeating-conic-gradient(from 0deg, rgba(90,95,102,.35) 0deg 1deg, transparent 1deg 5deg); -webkit-mask:radial-gradient(closest-side, transparent 78%, #000 79%, #000 92%, transparent 93%); mask:radial-gradient(closest-side, transparent 78%, #000 79%, #000 92%, transparent 93%); }
     .dog-medallion img { width:100%; height:100%; object-fit:cover; border-radius:50%; display:block; box-shadow:0 0 0 1px rgba(197,165,114,.8), 0 0 0 3px rgba(245,246,247,.95), 0 0 0 5px rgba(120,126,134,.8), 0 10px 24px rgba(40,42,48,.30); }
     .dog-medallion.birthday { left:76%; top:55%; height:52%; }
-    .dog-medallion.rm { left:78%; top:52%; height:60%; }
+    .dog-medallion.rm { left:77%; top:58%; height:50%; }
     .dog-paw { right:6%; bottom:9%; width:34px; height:34px; opacity:.5; }
     .dog-star { color:rgba(150,118,70,.75); font-size:15px; }
     .logo-ring { position:relative; flex:none; width:46px; height:46px; margin:-6px -4px 0 0; border:1px solid rgba(197,165,114,.85); border-radius:50%; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle, rgba(197,165,114,.13), transparent 72%); }
     .logo-ring::after { content:''; position:absolute; inset:3px; border:1px solid rgba(197,165,114,.55); border-radius:50%; pointer-events:none; }
-    .logo-ring.silver { border-color:rgba(96,102,110,.9); background:radial-gradient(circle, rgba(255,255,255,.4), transparent 72%); }
-    .logo-ring.silver::after { border-color:rgba(96,102,110,.55); }
   </style>
 </head>
 <body class="bg-app text-app">
@@ -1083,7 +1081,7 @@
       const mini = (variant, title, body, extra) => `
         <div class="bank-card relative overflow-hidden rounded-2xl border border-[#c5a572]/30 shadow-lg card-texture p-4" style="background:${cardSkinBg(variant)}">
           ${cardEffect(variant)}
-          <div class="flex justify-between items-start mb-2"><p class="text-[10px] tracking-[0.25em] ${dogCls('text-[#7d6234]','text-[#c5a572]')} uppercase">${title}</p>${variant==='rm' ? '<span class="logo-ring ' + (state.cardSkin==='dog' ? 'silver' : '') + '">' : ''}<img src="${LOGO_SRC}" alt="N" class="${variant==='rm' ? 'h-6' : 'h-7'}" ${state.cardSkin==='dog'?'style="filter:brightness(.72) saturate(1.2)"':''} />${variant==='rm' ? '</span>' : ''}</div>
+          <div class="flex justify-between items-start mb-2"><p class="text-[10px] tracking-[0.25em] ${dogCls('text-[#7d6234]','text-[#c5a572]')} uppercase">${title}</p>${variant==='rm' && state.cardSkin!=='dog' ? '<span class="logo-ring">' : ''}<img src="${LOGO_SRC}" alt="N" class="${variant==='rm' && state.cardSkin!=='dog' ? 'h-6' : 'h-7'}" ${state.cardSkin==='dog'?'style="filter:brightness(.72) saturate(1.2)"':''} />${variant==='rm' && state.cardSkin!=='dog' ? '</span>' : ''}</div>
           <p class="card-body-text text-[13px] ${dogCls('text-[#26282c] max-w-[62%]','text-[#f8f5f0]')} leading-snug">${body}</p>${extra || ''}
           <p class="text-[10px] tracking-[0.25em] ${dogCls('text-[#5a5d62]','text-[#a89f91]')} uppercase mt-auto pt-2">Private Banking for One</p>
         </div>`;
