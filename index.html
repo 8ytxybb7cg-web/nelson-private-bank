@@ -124,6 +124,8 @@
     .dog-star { color:rgba(150,118,70,.75); font-size:15px; }
     .logo-ring { position:relative; flex:none; width:46px; height:46px; margin:-6px -4px 0 0; border:1px solid rgba(197,165,114,.85); border-radius:50%; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle, rgba(197,165,114,.13), transparent 72%); }
     .logo-ring::after { content:''; position:absolute; inset:3px; border:1px solid rgba(197,165,114,.55); border-radius:50%; pointer-events:none; }
+    .bank-card > .holo-badge { position:absolute; right:14px; bottom:12px; z-index:3; padding:5px 11px 6px; border-radius:7px; color:#34383e; font-size:11px; font-weight:600; letter-spacing:.14em; white-space:nowrap; background:linear-gradient(115deg,#d8c9a3 0%,#f2e7c8 18%,#b9d2d8 38%,#e8d9e2 55%,#f4e3b8 72%,#aFC6cf 88%,#e6d3a8 100%); box-shadow:inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(90,80,60,.35), 0 1px 4px rgba(0,0,0,.35); overflow:hidden; }
+    .holo-badge::after { content:''; position:absolute; inset:0; background:radial-gradient(ellipse 70% 120% at 30% 0%, rgba(255,255,255,.75), transparent 55%), linear-gradient(105deg, transparent 30%, rgba(255,255,255,.45) 48%, transparent 62%); pointer-events:none; }
   </style>
 </head>
 <body class="bg-app text-app">
@@ -248,7 +250,7 @@
         frequent: '經常兌換', editShortcuts: '編輯', done: '完成', shortcutHint: '揀最多 4 項，首頁由左至右顯示', moveLeft: '向左移', moveRight: '向右移', shortcutSelected: '已揀（1 → 4 由左至右）', shortcutAvailable: '未揀，撳一下加入', shortcutSwapHint: '撳一格，再撳另一格，兩格交換位置', shortcutRemove: '移除', shortcutAdd: '加入', shortcutFull: '已揀滿 4 項，先移除一項先可以再加', shortcutEmpty: '未揀任何權益', saveShortcuts: '儲存', manageShortcuts: '管理經常兌換', shortcutCount: '已選 4 項中的 {n} 項', shortcutTapHint: '按點擊次序由左到右顯示', shortcutAddUpTo: '添加最多 4 個經常兌換', addFunction: '添加',
         showBalance: '顯示餘額', hideBalance: '隱藏餘額', showAmount: '顯示金額', hideAmount: '隱藏金額', balanceBreakdown: '額度明細', poolBalance: '專屬額度池', perUse: '每次',
         catRest: '休息', catLife: '生活', catTravel: '旅行', category: '分類',
-        birthdayCard: '生日禮遇卡', birthdayCardText: '生日專屬額度，入數後慢慢用。', rmSpecialCard: 'RM 特別禮遇', rmSpecialDefault: 'Suki 為你準備嘅特別禮遇，隨時兌換你鍾意嘅權益。',
+        birthdayCard: '生日禮遇卡', birthdayCardText: '生日專屬額度', rmSpecialCard: 'RM 特別禮遇', rmSpecialDefault: 'Suki 為你準備嘅特別禮遇，隨時兌換你鍾意嘅權益。',
         cardInfo: '卡片資訊', cardHolder: '持卡人', validity: '有效期', forever: 'FOREVER', nfcStatus: 'NFC', nfcEnabled: '已啟用', openedOn: '開卡／入數日期', cardSkins: '卡面設計', skinBlack: '黑金', skinChampagne: '香檳金', skinGreen: '深綠', skinDog: '愛犬典藏',
         rmSpecialTitle: 'RM 特別禮遇卡文字', rmSpecialZhPh: '特別禮遇（中文）', rmSpecialEnPh: '特別禮遇（英文，可留空）', saveSpecial: '儲存特別禮遇',
         greeting: { morning: '早安', afternoon: '午安', evening: '晚安', night: '晚安' }
@@ -302,7 +304,7 @@
         frequent: 'Frequent Redemption', editShortcuts: 'Edit', done: 'Done', shortcutHint: 'Choose up to 4, shown left to right on Home', moveLeft: 'Move left', moveRight: 'Move right', shortcutSelected: 'Selected (1 → 4, left to right)', shortcutAvailable: 'Not selected — tap to add', shortcutSwapHint: 'Tap one slot, then another, to swap their places', shortcutRemove: 'Remove', shortcutAdd: 'Add', shortcutFull: 'All 4 are selected — remove one first', shortcutEmpty: 'No privileges selected yet', saveShortcuts: 'Save', manageShortcuts: 'Manage Frequent Redemption', shortcutCount: '{n} of 4 selected', shortcutTapHint: 'Shown left to right in the order you tap', shortcutAddUpTo: 'Add up to 4 frequent redemption shortcuts', addFunction: 'Add',
         showBalance: 'Show balance', hideBalance: 'Hide balance', showAmount: 'Show amount', hideAmount: 'Hide amount', balanceBreakdown: 'Balance breakdown', poolBalance: 'Privilege pool', perUse: 'per use',
         catRest: 'Rest', catLife: 'Life', catTravel: 'Travel', category: 'Category',
-        birthdayCard: 'Birthday Privilege Card', birthdayCardText: 'Your birthday privilege pool, ready to enjoy at your pace.', rmSpecialCard: 'RM Special Privilege', rmSpecialDefault: 'A special privilege prepared by Suki. Redeem the benefits you love, any time.',
+        birthdayCard: 'Birthday Privilege Card', birthdayCardText: 'Birthday Credit', rmSpecialCard: 'RM Special Privilege', rmSpecialDefault: 'A special privilege prepared by Suki. Redeem the benefits you love, any time.',
         cardInfo: 'Card Information', cardHolder: 'Card Holder', validity: 'Validity', forever: 'FOREVER', nfcStatus: 'NFC', nfcEnabled: 'Enabled', openedOn: 'Opened / credited on', cardSkins: 'Card Design', skinBlack: 'Black Gold', skinChampagne: 'Champagne', skinGreen: 'Deep Green', skinDog: 'Beloved Companion',
         rmSpecialTitle: 'RM Special Card Text', rmSpecialZhPh: 'Special privilege (Chinese)', rmSpecialEnPh: 'Special privilege (English, optional)', saveSpecial: 'Save special privilege',
         greeting: { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', night: 'Good night' }
@@ -1093,8 +1095,8 @@
         <div class="bank-card relative overflow-hidden rounded-2xl border border-[#c5a572]/30 shadow-lg card-texture p-4" style="background:${cardSkinBg(variant)}">
           ${cardEffect(variant)}
           <div class="flex justify-between items-start mb-2"><p class="text-[10px] tracking-[0.25em] ${dogCls('text-[#7d6234]','text-[#c5a572]')} uppercase">${title}</p>${variant==='rm' && state.cardSkin!=='dog' ? '<span class="logo-ring">' : ''}<img src="${LOGO_SRC}" alt="N" class="${variant==='rm' && state.cardSkin!=='dog' ? 'h-6' : 'h-7'}" ${state.cardSkin==='dog'?'style="filter:brightness(.72) saturate(1.2)"':''} />${variant==='rm' && state.cardSkin!=='dog' ? '</span>' : ''}</div>
-          <p class="card-body-text text-[13px] ${dogCls('text-[#26282c] max-w-[62%]','text-[#f8f5f0]')} leading-snug">${body}</p>${extra || ''}
-          <p class="text-[10px] tracking-[0.25em] ${dogCls('text-[#5a5d62]','text-[#a89f91]')} uppercase mt-auto pt-2">Private Banking for One</p>
+          ${variant==='birthday' ? '' : `<p class="card-body-text text-[13px] ${dogCls('text-[#26282c] max-w-[62%]','text-[#f8f5f0]')} leading-snug">${body}</p>`}${extra || ''}
+          <p class="${variant==='birthday' ? 'text-[9px] tracking-[0.12em] max-w-[52%] whitespace-nowrap' : 'text-[10px] tracking-[0.25em]'} ${dogCls('text-[#5a5d62]','text-[#a89f91]')} uppercase mt-auto pt-2">Private Banking for One</p>${variant==='birthday' ? `<span class="holo-badge">${body}</span>` : ''}
         </div>`;
       return `<div>
         <div id="cardCarousel" class="card-carousel" onscroll="cardScroll(this)">${DigitalCard()}
