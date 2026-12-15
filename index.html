@@ -1109,9 +1109,10 @@
             ${title ? `<h1 class="text-lg font-medium tracking-wide text-app">${title}</h1>` : ''}
           </div>
           ${showSettings ? `
-            <button onclick="nav('settings')" class="w-9 h-9 rounded-full flex items-center justify-center text-muted" aria-label="Settings">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+            <button onclick="nav('settings')" class="w-9 h-9 rounded-full flex items-center justify-center text-gold" aria-label="${t('settings')}" title="${t('settings')}">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                <path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/>
+                <circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>
               </svg>
             </button>
           ` : ''}
