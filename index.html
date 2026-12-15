@@ -1894,7 +1894,27 @@
     window.setLang = (v) => { state.language = v; save(); render(); };
     let shortcutResizeTimer = null;
     window.addEventListener('resize', () => { clearTimeout(shortcutResizeTimer); shortcutResizeTimer = setTimeout(adjustShortcutNameHeight, 80); });
-    window.toggleBalanceHidden = () => { state.balanceHidden = !state.balanceHidden; localStorage.setItem('npb-balance-hidden', state.balanceHidden ? '1' : '0'); render(); };
+    function renderPreservingCarousel() {
+      const saved = [...document.querySelectorAll('.card-carousel')].map(el => {
+        const center = el.scrollLeft + el.clientWidth / 2;
+        let idx = 0, bestDist = Infinity;
+        [...el.children].forEach((c,i)=>{ const d = Math.abs((c.offsetLeft + c.offsetWidth/2) - center); if (d < bestDist) { bestDist = d; idx = i; } });
+        return { left: el.scrollLeft, idx };
+      });
+      const y = window.scrollY;
+      render();
+      const restore = () => {
+        document.querySelectorAll('.card-carousel').forEach((el,i) => {
+          const sv = saved[i]; if (!sv) return;
+          el.scrollLeft = sv.left;
+          setCardDots(el, sv.idx);
+        });
+        window.scrollTo(0, y);
+      };
+      restore();
+      requestAnimationFrame(restore);
+    }
+    window.toggleBalanceHidden = () => { state.balanceHidden = !state.balanceHidden; localStorage.setItem('npb-balance-hidden', state.balanceHidden ? '1' : '0'); renderPreservingCarousel(); };
     window.toggleBalanceExpanded = () => { state.balanceExpanded = !state.balanceExpanded; render(); };
     function shortcutRender(){ const y=window.scrollY; render(); window.scrollTo(0,y); }
     window.toggleShortcutEdit = () => {
@@ -1941,7 +1961,7 @@
       el.scrollTo({ left: child.offsetLeft - (el.clientWidth - child.offsetWidth)/2, behavior:'smooth' });
     };
     window.toggleCardInfo = (open) => { state.cardInfoOpen = !!open; render(); };
-    window.setCardSkin = (skin) => { state.cardSkin = skin; localStorage.setItem('npb-card-skin', skin); render(); };
+    window.setCardSkin = (skin) => { state.cardSkin = skin; localStorage.setItem('npb-card-skin', skin); renderPreservingCarousel(); };
     window.rmSaveSpecial = () => {
       const zh = clean(document.getElementById('rmSpecialZh').value);
       const en = clean(document.getElementById('rmSpecialEn').value) || zh;
