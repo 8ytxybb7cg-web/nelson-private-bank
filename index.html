@@ -105,6 +105,11 @@
     .card-dot.active { width:22px; background:#c5a572; }
     .bank-card { aspect-ratio:85.6/54; display:flex; flex-direction:column; min-height:0; }
     .bank-card .card-body-text { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+
+    /* 金屬凸字：只用喺卡面 NELSON 同 NEL-001 */
+    .emboss-gold, .emboss-silver { -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent; }
+    .emboss-gold { background-image:linear-gradient(180deg,#fff8e2 0%,#f3dfae 28%,#d9ba7f 46%,#a37f4b 58%,#ecd29c 76%,#8a6d45 100%); -webkit-text-stroke:.35px rgba(74,56,28,.45); filter:drop-shadow(0 1px 0 rgba(0,0,0,.72)) drop-shadow(0 2px 2px rgba(0,0,0,.38)); }
+    .emboss-silver { background-image:linear-gradient(180deg,#ffffff 0%,#eef0f2 28%,#c3c8cf 46%,#7e858f 58%,#e6e9ec 76%,#6d747e 100%); -webkit-text-stroke:.35px rgba(62,68,76,.5); filter:drop-shadow(0 1px 0 rgba(38,42,48,.55)) drop-shadow(0 2px 2px rgba(38,42,48,.3)); }
     .shortcut-row { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     .info-sheet { max-height:92dvh; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
     .shortcut-name { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; height:1.25em; line-height:1.25; }
@@ -1060,8 +1065,8 @@
             <img src="${LOGO_SRC}" alt="N" class="h-7" ${state.cardSkin==='dog'?'style="filter:brightness(.72) saturate(1.2)"':''} />
           </div>
           <div class="mt-1">
-            <p class="text-lg font-medium tracking-wide ${dogCls('text-[#26282c]','text-[#f8f5f0]')} mb-0.5">${CLIENT.name.toUpperCase()}</p>
-            <p class="text-xs tracking-widest ${dogCls('text-[#7d6234]','text-[#c5a572]/90')}">${CLIENT.clientNo}</p>
+            <p class="text-lg font-semibold tracking-wide ${state.cardSkin==='dog'?'emboss-silver':'emboss-gold'} mb-0.5">${CLIENT.name.toUpperCase()}</p>
+            <p class="text-xs font-semibold tracking-widest ${state.cardSkin==='dog'?'emboss-silver':'emboss-gold'}">${CLIENT.clientNo}</p>
           </div>
           <div class="flex justify-between items-end mt-auto pt-2">
             <div>
