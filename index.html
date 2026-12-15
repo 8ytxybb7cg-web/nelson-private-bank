@@ -106,10 +106,20 @@
     .bank-card { aspect-ratio:85.6/54; display:flex; flex-direction:column; min-height:0; }
     .bank-card .card-body-text { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
 
-    /* 金屬凸字：只用喺卡面 NELSON 同 NEL-001 */
-    .emboss-gold, .emboss-silver { -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent; }
-    .emboss-gold { background-image:linear-gradient(180deg,#fff8e2 0%,#f3dfae 28%,#d9ba7f 46%,#a37f4b 58%,#ecd29c 76%,#8a6d45 100%); -webkit-text-stroke:.35px rgba(74,56,28,.45); filter:drop-shadow(0 1px 0 rgba(0,0,0,.72)) drop-shadow(0 2px 2px rgba(0,0,0,.38)); }
-    .emboss-silver { background-image:linear-gradient(180deg,#ffffff 0%,#eef0f2 28%,#c3c8cf 46%,#7e858f 58%,#e6e9ec 76%,#6d747e 100%); -webkit-text-stroke:.35px rgba(62,68,76,.5); filter:drop-shadow(0 1px 0 rgba(38,42,48,.55)) drop-shadow(0 2px 2px rgba(38,42,48,.3)); }
+    /* 金屬凸字：只用喺卡面 NELSON 同 NEL-001。
+       三層結構：::before 逐層偏移做實體側壁厚度、::after 斜面高光邊、
+       本體金屬漸變面；邊緣靠斜面層過渡，唔係平面光暈。 */
+    .emboss { position:relative; display:inline-block; isolation:isolate; -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent; }
+    .emboss::before, .emboss::after { content:attr(data-text); position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; background:none; -webkit-background-clip:border-box; background-clip:border-box; }
+    /* 側壁：由淺到深逐 .019em 向右下擠出，尾層加柔和投影落卡面 */
+    .emboss-gold::before { z-index:-2; color:#6e5326; -webkit-text-fill-color:#6e5326; text-shadow:.019em .019em 0 #7d6030,.039em .039em 0 #75582b,.058em .058em 0 #6b4f24,.078em .078em 0 #60451e,.097em .097em 0 #553c19,.117em .117em 0 #4a3314,.136em .136em 0 #3f2b10,.156em .156em .056em rgba(30,20,6,.55),.189em .222em .222em rgba(0,0,0,.5); }
+    .emboss-silver::before { z-index:-2; color:#596068; -webkit-text-fill-color:#596068; text-shadow:.019em .019em 0 #6b727c,.039em .039em 0 #626a73,.058em .058em 0 #59616a,.078em .078em 0 #4f565f,.097em .097em 0 #454c54,.117em .117em 0 #3c424a,.136em .136em 0 #33383f,.156em .156em .056em rgba(28,32,38,.5),.189em .222em .222em rgba(30,34,40,.42); }
+    /* 斜面：粗描邊向左上微移，亮邊同金屬面之間形成過渡帶 */
+    .emboss-gold::after { z-index:-1; color:transparent; -webkit-text-fill-color:transparent; -webkit-text-stroke:.061em rgba(255,240,200,.85); transform:translate(-.022em,-.022em); filter:blur(.014em); opacity:.55; }
+    .emboss-silver::after { z-index:-1; color:transparent; -webkit-text-fill-color:transparent; -webkit-text-stroke:.061em rgba(255,255,255,.9); transform:translate(-.022em,-.022em); filter:blur(.014em); opacity:.55; }
+    /* 金屬面：頂亮、腰暗、底反光，細描邊收邊 */
+    .emboss-gold { background-image:linear-gradient(180deg,#fffbe9 0%,#f7e7bb 18%,#e8cd8f 38%,#c39a58 52%,#9a7439 62%,#e2c384 82%,#b08a4c 100%); -webkit-text-stroke:.022em rgba(84,62,28,.55); }
+    .emboss-silver { background-image:linear-gradient(180deg,#ffffff 0%,#f2f4f6 18%,#d5dae0 38%,#a7aeb8 52%,#7d858f 62%,#ccd2d9 82%,#98a0aa 100%); -webkit-text-stroke:.022em rgba(70,76,84,.55); }
     .shortcut-row { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     .info-sheet { max-height:92dvh; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
     .shortcut-name { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; height:1.25em; line-height:1.25; }
@@ -1065,8 +1075,8 @@
             <img src="${LOGO_SRC}" alt="N" class="h-7" ${state.cardSkin==='dog'?'style="filter:brightness(.72) saturate(1.2)"':''} />
           </div>
           <div class="mt-1">
-            <p class="text-lg font-semibold tracking-wide ${state.cardSkin==='dog'?'emboss-silver':'emboss-gold'} mb-0.5">${CLIENT.name.toUpperCase()}</p>
-            <p class="text-xs font-semibold tracking-widest ${state.cardSkin==='dog'?'emboss-silver':'emboss-gold'}">${CLIENT.clientNo}</p>
+            <p class="text-lg font-semibold tracking-wide mb-0.5"><span class="emboss ${state.cardSkin==='dog'?'emboss-silver':'emboss-gold'}" data-text="${CLIENT.name.toUpperCase()}">${CLIENT.name.toUpperCase()}</span></p>
+            <p class="text-xs font-semibold tracking-widest"><span class="emboss ${state.cardSkin==='dog'?'emboss-silver':'emboss-gold'}" data-text="${CLIENT.clientNo}">${CLIENT.clientNo}</span></p>
           </div>
           <div class="flex justify-between items-end mt-auto pt-2">
             <div>
