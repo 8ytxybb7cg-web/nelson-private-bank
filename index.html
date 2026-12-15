@@ -107,7 +107,8 @@
     .bank-card .card-body-text { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
     .shortcut-row { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     .info-sheet { max-height:92dvh; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
-    .shortcut-name { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; height:2.5em; line-height:1.25; }
+    .shortcut-name { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; height:1.25em; line-height:1.25; }
+    .shortcut-two-line .shortcut-name { height:2.5em; }
     .shortcut-amount { white-space:nowrap; }
     .bank-card > *:not(.card-fx):not(.dog-medallion):not(.card-accent) { z-index:2; position:relative; }
     .card-accent { position:absolute; z-index:1; pointer-events:none; }
@@ -1208,7 +1209,7 @@
                   <button onclick="cancelShortcuts()" class="flex-1 py-2.5 rounded-xl border border-app text-sm text-app">${t('cancel')}</button>
                   <button onclick="saveShortcuts()" class="flex-1 py-2.5 rounded-xl bg-gold text-[#0a0a0a] text-sm font-medium">${t('saveShortcuts')}</button>
                 </div>
-              </div>`})() : shortcutPrivileges().length ? `<div class="flex justify-around gap-1">
+              </div>`})() : shortcutPrivileges().length ? `<div id="shortcutRow" class="flex justify-around gap-1">
                 ${shortcutPrivileges().map(x=>{const un=privilegeUnavailable(x);return `<button ${un?'disabled':''} onclick="openPrivilege('${x.id}')" class="shortcut-btn w-[31%] max-w-28 shrink-0 flex flex-col items-center gap-2 ${un?'opacity-40':''}">
                   <span class="w-[4.5rem] h-[4.5rem] rounded-full border border-[#c5a572]/50 bg-surface text-gold flex items-center justify-center">${privIcon(x,34)}</span>
                   <span class="shortcut-name text-xs text-center text-app">${loc(x.title)}</span>
@@ -1737,6 +1738,19 @@
         </div>`;
     }
 
+    function adjustShortcutNameHeight() {
+      const row = document.getElementById('shortcutRow');
+      if (!row) return;
+      row.classList.remove('shortcut-two-line');
+      const names = [...row.querySelectorAll('.shortcut-name')];
+      const ctx = document.createElement('canvas').getContext('2d');
+      const wraps = names.some(el => {
+        const cs = getComputedStyle(el);
+        ctx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+        return ctx.measureText(el.textContent.trim()).width > el.clientWidth + 1;
+      });
+      row.classList.toggle('shortcut-two-line', wraps);
+    }
     function render() {
       applyTheme();
       const root = document.getElementById('app');
@@ -1752,6 +1766,7 @@
       // sheet/授權 overlay 開啟期間鎖 body scroll，防底層捲動回彈
       document.body.style.overflow = ((state.selectedPrivilege || state.cardInfoOpen) && state.page !== 'rm') ? 'hidden' : '';
       initCardFx();
+      adjustShortcutNameHeight();
     }
 
 
@@ -1877,6 +1892,8 @@
     window.setFilter = (f) => { state.filter = f; render(); };
     window.setTheme = (v) => { state.theme = v; save(); applyTheme(); render(); };
     window.setLang = (v) => { state.language = v; save(); render(); };
+    let shortcutResizeTimer = null;
+    window.addEventListener('resize', () => { clearTimeout(shortcutResizeTimer); shortcutResizeTimer = setTimeout(adjustShortcutNameHeight, 80); });
     window.toggleBalanceHidden = () => { state.balanceHidden = !state.balanceHidden; localStorage.setItem('npb-balance-hidden', state.balanceHidden ? '1' : '0'); render(); };
     window.toggleBalanceExpanded = () => { state.balanceExpanded = !state.balanceExpanded; render(); };
     function shortcutRender(){ const y=window.scrollY; render(); window.scrollTo(0,y); }
