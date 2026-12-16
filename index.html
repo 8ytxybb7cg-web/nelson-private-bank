@@ -1437,15 +1437,17 @@
 
       if (state.sheetStep === 'auth') {
         const keys = ['1','2','3','4','5','6','7','8','9','','0','\u232b'];
+        const keyLetters = {'2':'ABC','3':'DEF','4':'GHI','5':'JKL','6':'MNO','7':'PQRS','8':'TUV','9':'WXYZ'};
+        const deleteSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg>';
         return `
           <div class="auth-overlay fixed inset-0 z-[60]" style="background:var(--bg);color:var(--text);touch-action:manipulation">
             <div class="h-full flex flex-col items-center justify-center px-6 max-w-lg mx-auto text-center overflow-y-auto" style="padding-top:max(20px,env(safe-area-inset-top));padding-bottom:calc(20px + env(safe-area-inset-bottom))">
-              <img src="${LOGO_SRC}" alt="N" class="h-14 mb-3" />
+              <img src="${LOGO_SRC}" alt="N" class="h-11 mb-2" />
               <p class="text-[10px] tracking-[0.25em] text-[#c5a572] mb-1">NELSON PRIVATE BANK</p>
               <p class="text-[10px] tracking-[0.2em] text-[var(--muted)] mb-5">PRIVATE BANKING FOR ONE</p>
               <h2 class="text-lg font-medium mb-2">${t('authTitle')}</h2>
               <p class="text-sm text-[#c5a572] font-medium mb-1">${loc(p.title)}</p>
-              <p class="text-sm text-[var(--muted)] mb-6">${redeemSummaryText(p)}</p>
+              <p class="text-sm text-[var(--muted)] mb-4">${redeemSummaryText(p)}</p>
               ${state.authPhase === 'face' ? `
                 <div style="position:relative;width:110px;height:110px">
                   <svg viewBox="0 0 100 100" fill="none" stroke="#c5a572" stroke-width="3" stroke-linecap="round" style="width:100%;height:100%">
@@ -1469,18 +1471,18 @@
                   <span class="text-xs text-[var(--muted)]">${t('faceIdHint')}</span>
                 </button>
               ` : `
-                <p id="authPinMsg" class="text-sm ${state.authError ? 'text-red-400' : 'text-[var(--muted)]'} mb-5">${state.authError ? t('authPinWrong') : state.authFaceFailed ? t('faceIdFailed') : t('authEnterPin')}</p>
-                <div id="authDots" class="flex gap-4 mb-6">
+                <p id="authPinMsg" class="text-sm ${state.authError ? 'text-red-400' : 'text-[var(--muted)]'} mb-4">${state.authError ? t('authPinWrong') : state.authFaceFailed ? t('faceIdFailed') : t('authEnterPin')}</p>
+                <div id="authDots" class="flex gap-[18px] mb-7">
                   ${[0,1,2,3].map(i => `<span class="pinDot ${i < state.authEntered.length ? 'on' : ''}"></span>`).join('')}
                 </div>
-                <div class="grid grid-cols-3 gap-3">
+                <div class="pinPadGrid compact">
                   ${keys.map(k => k
-                    ? `<button class="pinKey" style="touch-action:manipulation" onclick="authKey('${k}')">${k}</button>`
-                    : '<span style="width:64px;height:64px"></span>').join('')}
+                    ? `<button class="pinKey${k === '\u232b' ? ' pinKeyDelete' : ''}" aria-label="${k === '\u232b' ? 'Delete' : k}" onpointerdown="this.classList.add('pressed')" onpointerup="this.classList.remove('pressed')" onpointerleave="this.classList.remove('pressed')" onpointercancel="this.classList.remove('pressed')" onclick="authKey('${k}')">${k === '\u232b' ? deleteSvg : `<span class="pinKeyNum">${k}</span>${keyLetters[k] ? `<span class="pinKeyLetters">${keyLetters[k]}</span>` : ''}`}</button>`
+                    : '<span aria-hidden="true"></span>').join('')}
                 </div>
                 ${hasClientPasskey() ? `
-                <button onclick="authFaceRetry()" class="mt-5 flex flex-col items-center gap-1.5" style="touch-action:manipulation" aria-label="Face ID">
-                  <svg width="52" height="52" viewBox="0 0 100 100" fill="none" stroke="#c5a572" stroke-width="4" stroke-linecap="round">
+                <button onclick="authFaceRetry()" class="mt-3 flex flex-col items-center gap-1" style="touch-action:manipulation" aria-label="Face ID">
+                  <svg width="44" height="44" viewBox="0 0 100 100" fill="none" stroke="#c5a572" stroke-width="4" stroke-linecap="round">
                     <path d="M14 34 V22 a8 8 0 0 1 8-8 h12"/><path d="M66 14 h12 a8 8 0 0 1 8 8 v12"/>
                     <path d="M86 66 v12 a8 8 0 0 1-8 8 H66"/><path d="M34 86 H22 a8 8 0 0 1-8-8 V66"/>
                     <path d="M36 40 v6"/><path d="M64 40 v6"/><path d="M50 42 v12 h-5"/>
@@ -1489,7 +1491,7 @@
                   <span class="text-xs text-[#c5a572] tracking-wide">${t('faceIdRetry')}</span>
                 </button>` : ''}
               `}
-              <button onclick="cancelAuth()" class="mt-6 px-10 py-3 rounded-xl border border-[var(--border)] text-sm text-[var(--muted)]" style="touch-action:manipulation">${t('cancel')}</button>
+              <button onclick="cancelAuth()" class="mt-4 px-10 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--muted)]" style="touch-action:manipulation">${t('cancel')}</button>
               <div class="mt-4 flex items-center gap-6">
                 ${state.authPhase !== 'pin' ? `<button onclick="authUsePin()" class="text-xs text-[var(--muted)] underline underline-offset-4" style="touch-action:manipulation">${t('pinConfirmLabel')}</button>` : ''}
                 <button onclick="authTapCard()" class="text-xs text-[var(--muted)] underline underline-offset-4" style="touch-action:manipulation">${t('tapCardConfirm')}</button>
@@ -2103,7 +2105,7 @@
       const msg = document.getElementById('authPinMsg');
       if (msg) {
         msg.textContent = state.authError ? t('authPinWrong') : state.authFaceFailed ? t('faceIdFailed') : t('authEnterPin');
-        msg.className = 'text-sm mb-5 ' + (state.authError ? 'text-red-400' : 'text-[var(--muted)]');
+        msg.className = 'text-sm mb-4 ' + (state.authError ? 'text-red-400' : 'text-[var(--muted)]');
       }
     }
     window.authKey = (k) => {
@@ -2330,12 +2332,12 @@
     <div id="pinStage" style="display:none;flex-direction:column;align-items:center">
       <div style="font-size:17px;margin-bottom:6px">歡迎回來，Nelson</div>
       <div id="pinMsg" style="font-size:13px;color:var(--muted);margin-bottom:18px">請輸入 PIN</div>
-      <div id="pinDots" style="display:flex;gap:16px;margin-bottom:24px">
+      <div id="pinDots" style="display:flex;gap:18px;margin-bottom:28px">
         <span class="pinDot"></span><span class="pinDot"></span><span class="pinDot"></span><span class="pinDot"></span>
       </div>
-      <div id="pinPad" style="display:grid;grid-template-columns:repeat(3,64px);gap:12px"></div>
-      <button id="faceIdBtn" style="display:none;margin-top:18px;padding:4px 14px;background:none;border:none;cursor:pointer;flex-direction:column;align-items:center;gap:7px;touch-action:manipulation;-webkit-tap-highlight-color:transparent" aria-label="Face ID">
-        <svg width="56" height="56" viewBox="0 0 100 100" fill="none" stroke="#c5a572" stroke-width="4" stroke-linecap="round">
+      <div id="pinPad" class="pinPadGrid"></div>
+      <button id="faceIdBtn" style="display:none;margin-top:14px;padding:4px 14px;background:none;border:none;cursor:pointer;flex-direction:column;align-items:center;gap:7px;touch-action:manipulation;-webkit-tap-highlight-color:transparent" aria-label="Face ID">
+        <svg width="48" height="48" viewBox="0 0 100 100" fill="none" stroke="#c5a572" stroke-width="4" stroke-linecap="round">
           <path d="M14 34 V22 a8 8 0 0 1 8-8 h12"/><path d="M66 14 h12 a8 8 0 0 1 8 8 v12"/>
           <path d="M86 66 v12 a8 8 0 0 1-8 8 H66"/><path d="M34 86 H22 a8 8 0 0 1-8-8 V66"/>
           <path d="M36 40 v6"/><path d="M64 40 v6"/><path d="M50 42 v12 h-5"/>
@@ -2348,10 +2350,23 @@
   <style>
     @keyframes scanMove{from{top:12%}to{top:86%}}
     @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
-    .light #loginGate svg,.light .auth-overlay svg{stroke:#a88b5a} .light #loginGate>img,.light .auth-overlay img{filter:brightness(.7)} .pinDot{width:13px;height:13px;border-radius:50%;border:1.5px solid #c5a572;display:block;transition:background .15s}
-    .pinDot.on{background:#c5a572}
-    .pinKey{touch-action:manipulation;user-select:none;-webkit-user-select:none;width:64px;height:64px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:24px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-    .pinKey:active{background:#c5a572;color:#0a0a0a}
+    .light #loginGate svg,.light .auth-overlay svg{stroke:#a88b5a} .light #loginGate>img,.light .auth-overlay img{filter:brightness(.7)}    /* iOS passcode style PIN pad (login + redemption authorisation) */
+    .pinPadGrid{--pin-key:min(78px,20vw,10.2dvh);display:grid;grid-template-columns:repeat(3,var(--pin-key));gap:clamp(14px,4vw,20px) clamp(22px,7vw,32px);justify-content:center;touch-action:manipulation}
+    .pinPadGrid.compact{--pin-key:min(72px,19vw,9.2dvh)}
+    .pinDot{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--gold);background:transparent;display:block;transition:background .18s ease,transform .18s ease}
+    .pinDot.on{background:var(--gold);transform:scale(1.12)}
+    .pinKey{touch-action:manipulation;user-select:none;-webkit-user-select:none;width:var(--pin-key);height:var(--pin-key);border-radius:50%;border:1px solid rgba(197,165,114,.30);background:linear-gradient(145deg,rgba(255,255,255,.15),rgba(255,255,255,.05));-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.20),inset 0 -8px 16px rgba(0,0,0,.12),0 6px 18px rgba(0,0,0,.20);color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:inherit;padding:0;transition:background .18s ease,color .18s ease,transform .12s ease}
+    .pinKeyNum{font-size:calc(var(--pin-key)*.42);font-weight:300;line-height:1.05;letter-spacing:.01em}
+    .pinKeyLetters{font-size:calc(var(--pin-key)*.125);font-weight:600;letter-spacing:.22em;text-indent:.22em;color:var(--muted);line-height:1;margin-top:1px}
+    .pinKey:active,.pinKey.pressed{background:rgba(197,165,114,.60);color:#fff;transform:scale(.96)}
+    .pinKey:active .pinKeyLetters,.pinKey.pressed .pinKeyLetters{color:rgba(255,255,255,.85)}
+    .pinKeyDelete{background:none;border:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--muted)}
+    .pinKeyDelete svg{width:44%;height:44%}
+    .pinKeyDelete:active,.pinKeyDelete.pressed{background:none;color:var(--gold);transform:scale(.94)}
+    .light .pinKey{border-color:rgba(168,139,90,.38);background:linear-gradient(145deg,rgba(255,255,255,.65),rgba(255,255,255,.28));box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -8px 16px rgba(168,139,90,.10),0 6px 18px rgba(90,83,72,.16)}
+    .light .pinKey:active,.light .pinKey.pressed{background:rgba(197,165,114,.70);color:#1a1a1a}
+    .light .pinKey:active .pinKeyLetters,.light .pinKey.pressed .pinKeyLetters{color:rgba(26,26,26,.75)}
+    .light .pinKeyDelete{background:none;border:none;box-shadow:none}
   </style>
   <script>
     (function(){
@@ -2487,10 +2502,17 @@
       document.getElementById('faceStage').onclick=function(){ tryFaceLogin(false); };
       document.getElementById('usePinBtn').onclick=function(e){ e.stopPropagation(); pinChosen=true; showPin(); };
       var pad=document.getElementById('pinPad');
+      var keyLetters={'2':'ABC','3':'DEF','4':'GHI','5':'JKL','6':'MNO','7':'PQRS','8':'TUV','9':'WXYZ'};
+      var deleteSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg>';
       ['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(function(k){
         var b=document.createElement('button');
-        b.className='pinKey'; b.textContent=k;
-        if(!k){b.style.visibility='hidden';}
+        b.className='pinKey'+(k==='⌫'?' pinKeyDelete':'');
+        b.setAttribute('aria-label',k==='⌫'?'Delete':k);
+        if(k==='⌫'){b.innerHTML=deleteSvg;}
+        else if(k){b.innerHTML='<span class="pinKeyNum">'+k+'</span>'+(keyLetters[k]?'<span class="pinKeyLetters">'+keyLetters[k]+'</span>':'');}
+        if(!k){b.style.visibility='hidden';b.disabled=true;b.setAttribute('aria-hidden','true');b.tabIndex=-1;}
+        b.addEventListener('pointerdown',function(){b.classList.add('pressed');});
+        ['pointerup','pointerleave','pointercancel'].forEach(function(ev){b.addEventListener(ev,function(){b.classList.remove('pressed');});});
         b.onclick=function(){
           if(k==='⌫'){entered=entered.slice(0,-1);}
           else if(k && entered.length<4){entered+=k;}
