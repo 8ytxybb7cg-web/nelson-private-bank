@@ -112,7 +112,13 @@
     .shortcut-name { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; height:1.25em; line-height:1.25; }
     .shortcut-two-line .shortcut-name { height:2.5em; }
     .shortcut-amount { white-space:nowrap; }
-    .bank-card > *:not(.card-fx):not(.dog-medallion):not(.card-accent) { z-index:2; position:relative; }
+    .bank-card > *:not(.card-fx):not(.dog-medallion):not(.card-accent):not(.card-scrim) { z-index:2; position:relative; }
+    .card-scrim { position:absolute; inset:0; z-index:1; pointer-events:none; background:linear-gradient(180deg, rgba(43,30,14,.20), transparent 34%, transparent 58%, rgba(43,30,14,.42) 88%, rgba(43,30,14,.30)); }
+    .champagne-card p { color:#fff8ec !important; text-shadow:0 1px 3px rgba(43,30,14,.75), 0 0 9px rgba(43,30,14,.45); }
+    .champagne-card img[alt="N"] { filter:brightness(0) invert(1) drop-shadow(0 1px 3px rgba(43,30,14,.6)); }
+    .champagne-card .logo-ring { border-color:rgba(255,248,236,.85); background:radial-gradient(circle, rgba(255,248,236,.14), transparent 72%); }
+    .champagne-card .logo-ring::after { border-color:rgba(255,248,236,.55); }
+    .champagne-card button { filter:drop-shadow(0 1px 3px rgba(43,30,14,.65)); }
     .card-accent { position:absolute; z-index:1; pointer-events:none; }
     .card-fx { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; }
     .dog-medallion { position:absolute; left:50%; top:53%; transform:translate(-50%,-50%); height:66%; aspect-ratio:1; border-radius:50%; pointer-events:none; }
@@ -1051,12 +1057,12 @@
           : '';
         return `<div class="dog-medallion ${v}" aria-hidden="true"><img src="${DOG_IMG}" alt="" /></div>${accent}`;
       }
-      return `<canvas class="card-fx" data-skin="${state.cardSkin}" data-variant="${v}" aria-hidden="true"></canvas>`;
+      return `<canvas class="card-fx" data-skin="${state.cardSkin}" data-variant="${v}" aria-hidden="true"></canvas>${state.cardSkin==='champagne' ? '<div class="card-scrim" aria-hidden="true"></div>' : ''}`;
     }
     function dogCls(dark, light) { return state.cardSkin==='dog' ? dark : light; }
     function DigitalCard() {
       return `
-        <div class="bank-card relative overflow-hidden rounded-2xl border border-[#c5a572]/30 shadow-lg card-texture p-4" style="background:${cardSkinBg('main')}">
+        <div class="bank-card ${state.cardSkin==='champagne'?'champagne-card':''} relative overflow-hidden rounded-2xl border border-[#c5a572]/30 shadow-lg card-texture p-4" style="background:${cardSkinBg('main')}">
           ${cardEffect('main')}
           <div class="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#c5a572]/40 to-transparent"></div>
           <div class="flex justify-between items-start mb-2">
@@ -1091,7 +1097,7 @@
     function CardCarousel() {
       const special = loc(state.rmSpecial || {}) || t('rmSpecialDefault');
       const mini = (variant, title, body, extra) => `
-        <div class="bank-card relative overflow-hidden rounded-2xl border border-[#c5a572]/30 shadow-lg card-texture p-4" style="background:${cardSkinBg(variant)}">
+        <div class="bank-card ${state.cardSkin==='champagne'?'champagne-card':''} relative overflow-hidden rounded-2xl border border-[#c5a572]/30 shadow-lg card-texture p-4" style="background:${cardSkinBg(variant)}">
           ${cardEffect(variant)}
           <div class="flex justify-between items-start mb-2"><p class="text-[10px] tracking-[0.25em] ${dogCls('text-[#7d6234]','text-[#c5a572]')} uppercase">${title}</p>${variant==='rm' && state.cardSkin!=='dog' ? '<span class="logo-ring">' : ''}<img src="${LOGO_SRC}" alt="N" class="${variant==='rm' && state.cardSkin!=='dog' ? 'h-6' : 'h-7'}" ${state.cardSkin==='dog'?'style="filter:brightness(.72) saturate(1.2)"':''} />${variant==='rm' && state.cardSkin!=='dog' ? '</span>' : ''}</div>
           <p class="card-body-text text-[13px] ${dogCls('text-[#26282c] max-w-[62%]','text-[#f8f5f0]')} leading-snug">${body}</p>${extra || ''}
@@ -1843,10 +1849,10 @@
           const g = ctx.createLinearGradient(0, h * 0.68, 0, h);
           g.addColorStop(0, 'rgba(232,197,132,0)'); g.addColorStop(1, 'rgba(232,197,132,0.20)');
           ctx.fillStyle = g; ctx.fillRect(0, h * 0.68, w, h * 0.32);
-          it.pile.forEach(s => drawStar(ctx, s.x, s.y, s.r, s.a * (0.82 + 0.18 * Math.sin(now / 900 + s.ph)), s.rot));
+          it.pile.forEach(s => { const textBand = s.y > h*0.70 && s.y < h*0.94; drawStar(ctx, s.x, s.y, s.r, s.a * (textBand ? 0.32 : 1) * (0.82 + 0.18 * Math.sin(now / 900 + s.ph)), s.rot); });
           it.falling.forEach(s => {
             if (!reduced) { s.y += s.v; if (s.y > it.surface(s.x)) { s.y = -6; s.x = Math.random() * w; } }
-            drawStar(ctx, s.x + Math.sin(now / 1100 + s.ph) * s.sway * 0.35, s.y, s.r, 0.45 + 0.4 * Math.abs(Math.sin(now / 700 + s.ph)), s.rot + now / 4000);
+            drawStar(ctx, s.x + Math.sin(now / 1100 + s.ph) * s.sway * 0.35, s.y, s.r, (0.45 + 0.4 * Math.abs(Math.sin(now / 700 + s.ph))) * (s.y > h*0.52 ? 0.45 : 1), s.rot + now / 4000);
           });
           if (it.variant==='birthday') { ctx.strokeStyle='rgba(255,226,160,.4)'; ctx.beginPath(); ctx.arc(w*0.5,h*1.3,w*0.66,Math.PI*1.12,Math.PI*1.88); ctx.stroke(); }
         } else {
