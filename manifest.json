@@ -1,0 +1,16 @@
+{
+  "name": "Nelson Private Bank",
+  "short_name": "Nelson Bank",
+  "display": "standalone",
+  "start_url": ".",
+  "theme_color": "#0a0a0a",
+  "background_color": "#0a0a0a",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
